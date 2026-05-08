@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: swrpg-postgres
+    environment:
+      POSTGRES_DB: starwars_rpg
+      POSTGRES_USER: starwars
+      POSTGRES_PASSWORD: starwars
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U starwars -d starwars_rpg"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    image: python:3.12-slim
+    container_name: swrpg-api
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://starwars:starwars@postgres:5432/starwars_rpg
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-dev}
+      DEV_AUTH_ENABLED: "true"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./api:/app
+      - api_venv:/venv
+    command: sh -c "python -m venv /venv && . /venv/bin/activate && pip install -r requirements.txt && uvicorn app.main:asgi_app --host 0.0.0.0 --port 3000 --reload"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/api/health', timeout=3).read()\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  frontend:
+    image: node:24-alpine
+    container_name: swrpg-frontend
+    working_dir: /app
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      VITE_API_BASE_URL: /api
+      VITE_API_PROXY_TARGET: http://api:3000
+      VITE_DEV_TELEGRAM_ID: "100001"
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    command: sh -c "npm ci && npm run dev"
+
+volumes:
+  postgres_data:
+  api_venv:
+  frontend_node_modules:

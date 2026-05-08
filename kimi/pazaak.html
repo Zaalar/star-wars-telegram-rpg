@@ -1,0 +1,993 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head><script>(function(){
+  function makeStore(){
+    var data = {};
+    var api = {
+      getItem: function(k){ return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+      setItem: function(k, v){ data[k] = String(v); },
+      removeItem: function(k){ delete data[k]; },
+      clear: function(){ data = {}; },
+      key: function(i){ return Object.keys(data)[i] || null; }
+    };
+    Object.defineProperty(api, 'length', { get: function(){ return Object.keys(data).length; } });
+    return api;
+  }
+  function tryShim(name){
+    var works = false;
+    try { works = !!window[name] && typeof window[name].getItem === 'function'; void window[name].length; }
+    catch (_) { works = false; }
+    if (works) return;
+    try { Object.defineProperty(window, name, { configurable: true, value: makeStore() }); }
+    catch (_) { try { window[name] = makeStore(); } catch (__) {} }
+  }
+  tryShim('localStorage');
+  tryShim('sessionStorage');
+})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pazaak — Galaxy Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;900&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     DESIGN SYSTEM — Sci-Fi Datapad (shared with Galaxy Hub)
+     ============================================================ */
+  :root {
+    --bg: #05080f;
+    --surface: #0b1120;
+    --surface-glass: rgba(11, 17, 32, 0.9);
+    --fg: #e2e8f0;
+    --muted: #5a6b82;
+    --border: #1e293b;
+    --accent-cyan: #06b6d4;
+    --accent-teal: #2dd4bf;
+    --accent-amber: #f59e0b;
+    --accent-gold: #fbbf24;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --info: #6366f1;
+
+    --card-w: 48px;
+    --card-h: 68px;
+    --slot-w: 52px;
+    --slot-h: 74px;
+
+    --font-display: 'Orbitron', sans-serif;
+    --font-body: 'Exo 2', sans-serif;
+
+    --t-fast: 0.15s;
+    --t-base: 0.25s;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: #020408;
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #app {
+    width: 100vw; height: 100vh;
+    position: relative;
+    display: flex; flex-direction: column;
+  }
+
+  .scanlines {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 999;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(6, 182, 212, 0.025) 2px,
+      rgba(6, 182, 212, 0.025) 4px
+    );
+    mix-blend-mode: screen;
+  }
+
+  /* ============================================================
+     SCREEN CONTAINER
+     ============================================================ */
+  .screen {
+    display: none;
+    width: 100%; height: 100%;
+    flex-direction: column;
+    position: relative;
+  }
+  .screen.active { display: flex; }
+
+  /* ============================================================
+     CARD COMPONENT
+     ============================================================ */
+  .card {
+    width: var(--card-w);
+    height: var(--card-h);
+    border-radius: 5px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: transform var(--t-base) var(--ease-out), box-shadow var(--t-base);
+    border: 1px solid;
+    padding: 5px 0;
+    user-select: none;
+    --card-c: var(--accent-cyan);
+  }
+  .card-main {
+    --card-c: var(--accent-teal);
+    background: linear-gradient(180deg, rgba(45,212,191,0.14) 0%, rgba(5,8,15,0.92) 22%, rgba(5,8,15,0.92) 78%, rgba(45,212,191,0.14) 100%);
+    border-color: rgba(45,212,191,0.35);
+    color: var(--accent-teal);
+  }
+  .card-positive {
+    --card-c: var(--accent-cyan);
+    background: linear-gradient(180deg, rgba(6,182,212,0.18) 0%, rgba(5,8,15,0.92) 22%, rgba(5,8,15,0.92) 78%, rgba(6,182,212,0.18) 100%);
+    border-color: rgba(6,182,212,0.4);
+    color: var(--accent-cyan);
+  }
+  .card-negative {
+    --card-c: var(--danger);
+    background: linear-gradient(180deg, rgba(239,68,68,0.18) 0%, rgba(5,8,15,0.92) 22%, rgba(5,8,15,0.92) 78%, rgba(239,68,68,0.18) 100%);
+    border-color: rgba(239,68,68,0.4);
+    color: var(--danger);
+  }
+  .card-special {
+    --card-c: var(--accent-amber);
+    background: linear-gradient(180deg, rgba(245,158,11,0.18) 0%, rgba(5,8,15,0.92) 22%, rgba(5,8,15,0.92) 78%, rgba(245,158,11,0.18) 100%);
+    border-color: rgba(245,158,11,0.4);
+    color: var(--accent-amber);
+  }
+  .card:hover {
+    transform: translateY(-3px) scale(1.06);
+    box-shadow: 0 0 18px var(--card-c);
+    z-index: 5;
+  }
+  .card:active { transform: scale(0.96); }
+
+  .card-pip {
+    font-family: var(--font-display);
+    font-size: 9px;
+    opacity: 0.6;
+    line-height: 1;
+  }
+  .card-value {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    background: rgba(0,0,0,0.7);
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid rgba(255,255,255,0.08);
+    line-height: 1;
+    text-align: center;
+    min-width: 28px;
+  }
+  .card-value.small { font-size: 11px; padding: 3px 4px; }
+
+  /* ============================================================
+     SLOT (empty grid cell)
+     ============================================================ */
+  .slot {
+    width: var(--slot-w);
+    height: var(--slot-h);
+    background: rgba(255,255,255,0.018);
+    border: 1.5px dashed rgba(255,255,255,0.07);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--t-fast);
+    position: relative;
+  }
+  .slot.active-turn {
+    border-color: rgba(6,182,212,0.25);
+    background: rgba(6,182,212,0.04);
+    box-shadow: inset 0 0 14px rgba(6,182,212,0.06);
+  }
+  .slot .card {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+  }
+
+  /* ============================================================
+     GRIDS
+     ============================================================ */
+  .grid-3x3 {
+    display: grid;
+    grid-template-columns: repeat(3, var(--slot-w));
+    grid-template-rows: repeat(3, var(--slot-h));
+    gap: 6px;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(6, var(--card-w));
+    gap: 10px;
+  }
+  .deck-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(2, var(--slot-w));
+    grid-template-rows: repeat(5, var(--slot-h));
+    gap: 8px;
+  }
+
+  /* ============================================================
+     BUTTONS
+     ============================================================ */
+  .btn-game {
+    padding: 7px 16px;
+    background: rgba(6, 182, 212, 0.1);
+    border: 1px solid rgba(6, 182, 212, 0.32);
+    border-radius: 4px;
+    color: var(--accent-cyan);
+    font-family: var(--font-display);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all var(--t-fast);
+    white-space: nowrap;
+  }
+  .btn-game:hover {
+    background: rgba(6, 182, 212, 0.28);
+    box-shadow: 0 0 14px rgba(6,182,212,0.15);
+  }
+  .btn-game.secondary {
+    border-color: rgba(239, 68, 68, 0.32);
+    color: var(--danger);
+    background: rgba(239, 68, 68, 0.06);
+  }
+  .btn-game.secondary:hover {
+    background: rgba(239, 68, 68, 0.2);
+    box-shadow: 0 0 14px rgba(239,68,68,0.12);
+  }
+  .btn-game:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .btn-back {
+    display: flex; align-items: center; gap: 6px;
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 4px; padding: 5px 10px;
+    color: var(--muted); font-family: var(--font-display); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    cursor: pointer; transition: all var(--t-fast);
+  }
+  .btn-back:hover { color: var(--accent-cyan); border-color: rgba(6,182,212,0.3); }
+
+  /* ============================================================
+     GAME SCREEN
+     ============================================================ */
+
+  /* Top bar */
+  .game-top {
+    height: 44px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; z-index: 10;
+  }
+  .player-info {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .player-info.right { flex-direction: row-reverse; }
+  .player-avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 10px; font-weight: 700;
+    color: var(--bg); flex-shrink: 0;
+  }
+  .player-avatar.p { background: linear-gradient(135deg, var(--accent-cyan), var(--accent-teal)); border: 1.5px solid rgba(6,182,212,0.4); }
+  .player-avatar.o { background: linear-gradient(135deg, var(--danger), #b91c1c); border: 1.5px solid rgba(239,68,68,0.4); }
+  .player-name {
+    font-family: var(--font-display); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+  .win-dots { display: flex; gap: 4px; }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: transparent; transition: all var(--t-fast);
+  }
+  .dot.won {
+    background: var(--success);
+    border-color: var(--success);
+    box-shadow: 0 0 6px rgba(34,197,94,0.45);
+  }
+
+  .score-display {
+    display: flex; align-items: center; gap: 14px;
+    position: absolute; left: 50%; transform: translateX(-50%);
+  }
+  .score-box { text-align: center; }
+  .score-num {
+    font-family: var(--font-display);
+    font-size: 26px; font-weight: 900;
+    color: var(--accent-cyan);
+    text-shadow: 0 0 18px rgba(6,182,212,0.35);
+    line-height: 1; transition: color var(--t-fast);
+  }
+  .score-num.bust { color: var(--danger); text-shadow: 0 0 18px rgba(239,68,68,0.35); }
+  .score-num.stand { color: var(--accent-amber); }
+  .score-label {
+    font-family: var(--font-display); font-size: 8px;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.08em; margin-top: 2px;
+  }
+  .vs-divider {
+    font-family: var(--font-display); font-size: 18px;
+    color: var(--muted); opacity: 0.35;
+  }
+
+  /* Board */
+  .game-board {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    gap: 28px;
+    padding: 10px;
+    position: relative;
+  }
+  .board-side {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .board-label {
+    font-family: var(--font-display); font-size: 9px;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .board-divider {
+    width: 1px; height: 140px;
+    background: linear-gradient(180deg, transparent, rgba(6,182,212,0.15), transparent);
+  }
+
+  /* Decorative center element */
+  .board-center-decor {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 60px; height: 60px; border-radius: 50%;
+    border: 1px solid rgba(6,182,212,0.1);
+    pointer-events: none;
+  }
+  .board-center-decor::after {
+    content: ''; position: absolute; inset: 14px; border-radius: 50%;
+    border: 1px dashed rgba(6,182,212,0.08);
+  }
+
+  /* Bottom */
+  .game-bottom {
+    height: 96px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; gap: 14px; z-index: 10;
+  }
+  .hand-area { display: flex; flex-direction: column; gap: 6px; }
+  .hand-label {
+    font-family: var(--font-display); font-size: 8px;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em;
+  }
+  .hand-cards {
+    display: flex; align-items: center; gap: 8px;
+    min-height: var(--card-h);
+  }
+  .hand-cards .card { opacity: 0.85; transition: opacity var(--t-fast), transform var(--t-base); }
+  .hand-cards .card:hover { opacity: 1; }
+  .hand-cards .card.played { opacity: 0.2; pointer-events: none; transform: scale(0.9); }
+
+  .game-actions {
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* Turn indicator */
+  .turn-badge {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    font-family: var(--font-display); font-size: 9px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--accent-cyan);
+    background: rgba(6,182,212,0.08);
+    border: 1px solid rgba(6,182,212,0.18);
+    padding: 2px 10px; border-radius: 4px;
+    opacity: 0; transition: opacity var(--t-fast);
+    pointer-events: none; z-index: 20;
+  }
+  .turn-badge.show { opacity: 1; }
+
+  /* ============================================================
+     DECK SCREEN
+     ============================================================ */
+  .deck-top {
+    height: 44px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; z-index: 10;
+  }
+  .deck-title {
+    font-family: var(--font-display); font-size: 13px;
+    font-weight: 700; color: var(--accent-cyan);
+    text-transform: uppercase; letter-spacing: 0.05em;
+    position: absolute; left: 50%; transform: translateX(-50%);
+  }
+  .deck-counter {
+    font-family: var(--font-display); font-size: 10px;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .deck-counter span { color: var(--accent-amber); font-weight: 600; }
+
+  .deck-body {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    gap: 24px;
+    padding: 14px;
+    overflow: hidden;
+  }
+  .deck-section {
+    display: flex; flex-direction: column; gap: 10px;
+    align-items: center;
+  }
+  .section-title {
+    font-family: var(--font-display); font-size: 9px;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+  .deck-arrow {
+    font-family: var(--font-display); font-size: 18px;
+    color: var(--accent-cyan); opacity: 0.25;
+  }
+  .deck-slots-grid .slot {
+    cursor: pointer;
+    transition: all var(--t-fast);
+  }
+  .deck-slots-grid .slot:hover {
+    border-color: rgba(239,68,68,0.3);
+    background: rgba(239,68,68,0.04);
+  }
+  .deck-slots-grid .slot.has-card:hover {
+    border-color: rgba(239,68,68,0.5);
+    box-shadow: inset 0 0 10px rgba(239,68,68,0.08);
+  }
+
+  .deck-bottom {
+    height: 52px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; z-index: 10;
+  }
+
+  /* ============================================================
+     RESPONSIVE
+     ============================================================ */
+  @media (max-width: 844px) {
+    :root {
+      --card-w: 38px;
+      --card-h: 56px;
+      --slot-w: 42px;
+      --slot-h: 60px;
+    }
+    .score-num { font-size: 22px; }
+    .game-board { gap: 16px; }
+    .cards-grid { grid-template-columns: repeat(6, var(--card-w)); gap: 8px; }
+    .deck-body { gap: 14px; padding: 10px; }
+    .game-bottom { padding: 0 10px; gap: 10px; height: 88px; }
+    .hand-cards { gap: 5px; }
+    .board-divider { height: 110px; }
+  }
+
+  @media (min-width: 1200px) {
+    body { display: flex; justify-content: center; align-items: center; background: #020408; }
+    #app {
+      width: 1200px; height: 520px;
+      border: 1px solid var(--border);
+      box-shadow: 0 0 60px rgba(0,0,0,0.8);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="scanlines"></div>
+
+  <!-- ==========================================================
+       GAME SCREEN
+       ========================================================== -->
+  <div class="screen active" id="gameScreen">
+    <div class="turn-badge" id="turnBadge">Ваш ход</div>
+
+    <!-- TOP -->
+    <div class="game-top">
+      <div class="player-info">
+        <div class="win-dots" id="pDots">
+          <span class="dot won"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+        <div class="player-avatar p">K</div>
+        <div class="player-name">Kael Vorn</div>
+      </div>
+
+      <div class="score-display">
+        <div class="score-box">
+          <div class="score-num" id="pScore">0</div>
+          <div class="score-label">Вы</div>
+        </div>
+        <div class="vs-divider">:</div>
+        <div class="score-box">
+          <div class="score-num" id="oScore">0</div>
+          <div class="score-label">Противник</div>
+        </div>
+      </div>
+
+      <div class="player-info right">
+        <div class="player-name">Doton Het</div>
+        <div class="player-avatar o">D</div>
+        <div class="win-dots" id="oDots">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOARD -->
+    <div class="game-board">
+      <div class="board-center-decor"></div>
+
+      <div class="board-side">
+        <div class="grid-3x3" id="playerGrid"></div>
+        <div class="board-label">Ваш стол</div>
+      </div>
+
+      <div class="board-divider"></div>
+
+      <div class="board-side">
+        <div class="grid-3x3" id="oppGrid"></div>
+        <div class="board-label">Противник</div>
+      </div>
+    </div>
+
+    <!-- BOTTOM -->
+    <div class="game-bottom">
+      <div class="hand-area">
+        <div class="hand-label">Side Deck</div>
+        <div class="hand-cards" id="handCards"></div>
+      </div>
+      <div class="game-actions">
+        <button class="btn-game" id="btnEndTurn" onclick="game.endTurn()">Завершить ход</button>
+        <button class="btn-game" id="btnStand" onclick="game.stand()">Стенд</button>
+        <button class="btn-game secondary" onclick="game.forfeit()">Сдаться</button>
+        <button class="btn-game" onclick="showScreen('deck')">Колоды</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================
+       DECK SCREEN
+       ========================================================== -->
+  <div class="screen" id="deckScreen">
+    <div class="deck-top">
+      <button class="btn-back" onclick="showScreen('game')">← Назад</button>
+      <div class="deck-title">Конструктор колоды</div>
+      <div class="deck-counter">Выбрано: <span id="deckCount">0</span>/10</div>
+    </div>
+
+    <div class="deck-body">
+      <div class="deck-section">
+        <div class="section-title">Доступные карты</div>
+        <div class="cards-grid" id="availableCards"></div>
+      </div>
+      <div class="deck-arrow">⇄</div>
+      <div class="deck-section">
+        <div class="section-title">Ваша колода</div>
+        <div class="deck-slots-grid" id="deckSlots"></div>
+      </div>
+    </div>
+
+    <div class="deck-bottom">
+      <button class="btn-game" onclick="deckBuilder.save()">Сохранить колоду</button>
+      <button class="btn-game secondary" onclick="deckBuilder.clear()">Очистить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==============================================================
+   UTILS
+   ============================================================== */
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(name + 'Screen').classList.add('active');
+}
+
+/* ==============================================================
+   CARD FACTORY
+   ============================================================== */
+function createCard(data) {
+  const c = el('div', 'card card-' + data.type);
+  const pipTop = el('span', 'card-pip', data.type === 'positive' ? '+' : data.type === 'negative' ? '−' : '◆');
+  const val = el('span', 'card-value', data.display || String(data.value));
+  if (data.display && data.display.length > 3) val.classList.add('small');
+  const pipBot = el('span', 'card-pip', data.type === 'positive' ? '+' : data.type === 'negative' ? '−' : '◆');
+  c.append(pipTop, val, pipBot);
+  c.dataset.value = data.value;
+  c.dataset.type = data.type;
+  return c;
+}
+function createSlot(withCard) {
+  const s = el('div', 'slot');
+  if (withCard) {
+    const c = createCard(withCard);
+    s.appendChild(c);
+  }
+  return s;
+}
+
+/* ==============================================================
+   GAME STATE & LOGIC
+   ============================================================== */
+const game = {
+  pGrid: Array(9).fill(null),
+  oGrid: Array(9).fill(null),
+  pHand: [],
+  pScore: 0,
+  oScore: 0,
+  pWins: 1,
+  oWins: 0,
+  pStand: false,
+  oStand: false,
+  turn: 'player', // 'player' | 'opp'
+  pFilled: 0,
+  oFilled: 0,
+
+  init() {
+    // Build empty grids
+    this.renderGrid('playerGrid', this.pGrid, true);
+    this.renderGrid('oppGrid', this.oGrid, false);
+    // Build hand
+    this.pHand = [
+      {value: -1, type: 'negative', display: '-1'},
+      {value: 4, type: 'positive', display: '+4'},
+      {value: 2, type: 'positive', display: '+2'},
+      {value: -3, type: 'negative', display: '-3'},
+    ];
+    this.renderHand();
+    this.updateScore();
+    this.updateDots();
+    this.updateTurnUI();
+    // Place some mock main cards already
+    this.placeMainCard('p', 6);
+    this.placeMainCard('o', 9);
+    this.placeMainCard('p', 3);
+    this.placeMainCard('o', 1);
+    this.updateScore();
+  },
+
+  renderGrid(id, arr, isPlayer) {
+    const root = document.getElementById(id);
+    root.innerHTML = '';
+    arr.forEach((c, i) => {
+      const slot = createSlot(c);
+      if (isPlayer && this.turn === 'player' && !c && !this.pStand) slot.classList.add('active-turn');
+      root.appendChild(slot);
+    });
+  },
+
+  renderHand() {
+    const root = document.getElementById('handCards');
+    root.innerHTML = '';
+    this.pHand.forEach((data, i) => {
+      const c = createCard(data);
+      c.onclick = () => this.playHandCard(i);
+      root.appendChild(c);
+    });
+  },
+
+  placeMainCard(who, val) {
+    const grid = who === 'p' ? this.pGrid : this.oGrid;
+    const idx = grid.findIndex(x => x === null);
+    if (idx === -1) return;
+    grid[idx] = {value: val, type: 'main', display: String(val)};
+    if (who === 'p') this.pFilled++; else this.oFilled++;
+    this.renderGrid('playerGrid', this.pGrid, true);
+    this.renderGrid('oppGrid', this.oGrid, false);
+  },
+
+  playHandCard(idx) {
+    if (this.turn !== 'player' || this.pStand) return;
+    const data = this.pHand[idx];
+    const gridIdx = this.pGrid.findIndex(x => x === null);
+    if (gridIdx === -1) return;
+    this.pGrid[gridIdx] = data;
+    this.pHand[idx] = null;
+    this.pFilled++;
+    this.renderGrid('playerGrid', this.pGrid, true);
+    this.renderHand();
+    this.updateScore();
+  },
+
+  updateScore() {
+    this.pScore = this.pGrid.reduce((s, c) => s + (c ? c.value : 0), 0);
+    this.oScore = this.oGrid.reduce((s, c) => s + (c ? c.value : 0), 0);
+    const pEl = document.getElementById('pScore');
+    const oEl = document.getElementById('oScore');
+    pEl.textContent = this.pScore;
+    oEl.textContent = this.oScore;
+    pEl.classList.toggle('bust', this.pScore > 20);
+    oEl.classList.toggle('bust', this.oScore > 20);
+    pEl.classList.toggle('stand', this.pStand);
+    oEl.classList.toggle('stand', this.oStand);
+  },
+
+  updateDots() {
+    const setDots = (id, wins) => {
+      const container = document.getElementById(id);
+      Array.from(container.children).forEach((d, i) => d.classList.toggle('won', i < wins));
+    };
+    setDots('pDots', this.pWins);
+    setDots('oDots', this.oWins);
+  },
+
+  updateTurnUI() {
+    const badge = document.getElementById('turnBadge');
+    badge.textContent = this.turn === 'player' ? 'Ваш ход' : 'Ход противника';
+    badge.classList.add('show');
+    setTimeout(() => badge.classList.remove('show'), 1200);
+    this.renderGrid('playerGrid', this.pGrid, true);
+    this.renderGrid('oppGrid', this.oGrid, false);
+    const btns = [document.getElementById('btnEndTurn'), document.getElementById('btnStand')];
+    btns.forEach(b => b.disabled = this.turn !== 'player');
+  },
+
+  endTurn() {
+    if (this.turn !== 'player') return;
+    // Player draws main card
+    this.placeMainCard('p', Math.floor(Math.random() * 10) + 1);
+    this.updateScore();
+    this.turn = 'opp';
+    this.updateTurnUI();
+    setTimeout(() => this.oppTurn(), 800);
+  },
+
+  oppTurn() {
+    if (this.oStand) { this.turn = 'player'; this.updateTurnUI(); return; }
+    this.placeMainCard('o', Math.floor(Math.random() * 10) + 1);
+    this.updateScore();
+    // Simple AI: stand if score >= 18 or bust
+    if (this.oScore >= 18 || this.oScore > 20) {
+      this.oStand = true;
+    }
+    if (!this.oStand && Math.random() > 0.6 && this.oScore < 20) {
+      // AI plays a side card mock
+      const idx = this.oGrid.findIndex(x => x === null);
+      if (idx !== -1) {
+        const side = Math.random() > 0.5 ? Math.floor(Math.random()*4)+1 : -(Math.floor(Math.random()*3)+1);
+        this.oGrid[idx] = {value: side, type: side > 0 ? 'positive' : 'negative', display: (side > 0 ? '+' : '') + side};
+        this.oFilled++;
+        this.renderGrid('oppGrid', this.oGrid, false);
+        this.updateScore();
+      }
+    }
+    this.updateScore();
+    if (this.oStand || this.oFilled >= 9 || this.oScore > 20) {
+      this.oStand = true;
+    }
+    this.turn = 'player';
+    this.updateTurnUI();
+  },
+
+  stand() {
+    if (this.turn !== 'player') return;
+    this.pStand = true;
+    this.updateScore();
+    this.turn = 'opp';
+    this.updateTurnUI();
+    // If opponent already stood, round ends immediately
+    if (this.oStand) {
+      this.resolveRound();
+    } else {
+      setTimeout(() => this.oppTurn(), 600);
+    }
+  },
+
+  forfeit() {
+    this.oWins++;
+    this.updateDots();
+    this.resetRound();
+  },
+
+  resolveRound() {
+    // Simple resolution
+    const pBust = this.pScore > 20;
+    const oBust = this.oScore > 20;
+    let pWin = false;
+    if (pBust && oBust) { /* tie */ }
+    else if (pBust) pWin = false;
+    else if (oBust) pWin = true;
+    else pWin = this.pScore >= this.oScore;
+
+    if (pWin) this.pWins++; else this.oWins++;
+    this.updateDots();
+    this.resetRound();
+  },
+
+  resetRound() {
+    this.pGrid = Array(9).fill(null);
+    this.oGrid = Array(9).fill(null);
+    this.pFilled = 0; this.oFilled = 0;
+    this.pStand = false; this.oStand = false;
+    this.turn = 'player';
+    // Restore hand mock
+    this.pHand = [
+      {value: -1, type: 'negative', display: '-1'},
+      {value: 4, type: 'positive', display: '+4'},
+      {value: 2, type: 'positive', display: '+2'},
+      {value: -3, type: 'negative', display: '-3'},
+    ];
+    this.pScore = 0; this.oScore = 0;
+    this.renderGrid('playerGrid', this.pGrid, true);
+    this.renderGrid('oppGrid', this.oGrid, false);
+    this.renderHand();
+    this.updateScore();
+    this.updateTurnUI();
+    // Deal initial cards
+    setTimeout(() => {
+      this.placeMainCard('p', Math.floor(Math.random() * 10) + 1);
+      this.placeMainCard('o', Math.floor(Math.random() * 10) + 1);
+      this.placeMainCard('p', Math.floor(Math.random() * 10) + 1);
+      this.placeMainCard('o', Math.floor(Math.random() * 10) + 1);
+      this.updateScore();
+    }, 400);
+  }
+};
+
+/* ==============================================================
+   DECK BUILDER
+   ============================================================== */
+const deckBuilder = {
+  available: [
+    {value: 1, type: 'positive', display: '+1', count: 4},
+    {value: 2, type: 'positive', display: '+2', count: 4},
+    {value: 3, type: 'positive', display: '+3', count: 4},
+    {value: 4, type: 'positive', display: '+4', count: 4},
+    {value: 5, type: 'positive', display: '+5', count: 4},
+    {value: 6, type: 'positive', display: '+6', count: 4},
+    {value: -1, type: 'negative', display: '-1', count: 4},
+    {value: -2, type: 'negative', display: '-2', count: 4},
+    {value: -3, type: 'negative', display: '-3', count: 4},
+    {value: -4, type: 'negative', display: '-4', count: 4},
+    {value: -5, type: 'negative', display: '-5', count: 4},
+    {value: -6, type: 'negative', display: '-6', count: 4},
+    {value: 0, type: 'special', display: '±1', count: 2},
+    {value: 0, type: 'special', display: '±2', count: 2},
+    {value: 0, type: 'special', display: '±3', count: 2},
+    {value: 0, type: 'special', display: '±4', count: 2},
+    {value: 0, type: 'special', display: '2&4', count: 1},
+    {value: 0, type: 'special', display: '3&6', count: 1},
+    {value: 0, type: 'special', display: 'D', count: 1},
+  ],
+  deck: Array(10).fill(null),
+
+  init() {
+    this.renderAvailable();
+    this.renderDeck();
+  },
+
+  renderAvailable() {
+    const root = document.getElementById('availableCards');
+    root.innerHTML = '';
+    this.available.forEach((item, i) => {
+      const wrap = el('div', '', '');
+      wrap.style.position = 'relative';
+      wrap.style.display = 'flex';
+      wrap.style.flexDirection = 'column';
+      wrap.style.alignItems = 'center';
+      wrap.style.gap = '3px';
+
+      const c = createCard({value: item.value, type: item.type, display: item.display});
+      c.onclick = () => this.addCard(i);
+      if (item.count <= 0) {
+        c.style.opacity = '0.25';
+        c.style.pointerEvents = 'none';
+      }
+
+      const badge = el('span', '', String(item.count));
+      badge.style.fontFamily = 'var(--font-display)';
+      badge.style.fontSize = '8px';
+      badge.style.color = 'var(--muted)';
+      badge.style.letterSpacing = '0.04em';
+
+      wrap.append(c, badge);
+      root.appendChild(wrap);
+    });
+  },
+
+  renderDeck() {
+    const root = document.getElementById('deckSlots');
+    root.innerHTML = '';
+    let count = 0;
+    this.deck.forEach((card, i) => {
+      const slot = el('div', 'slot' + (card ? ' has-card' : ''));
+      if (card) {
+        const c = createCard(card);
+        slot.appendChild(c);
+        count++;
+      } else {
+        slot.innerHTML = '<span style="color:rgba(255,255,255,0.06);font-size:10px;font-family:var(--font-display)">—</span>';
+      }
+      slot.onclick = () => this.removeCard(i);
+      root.appendChild(slot);
+    });
+    document.getElementById('deckCount').textContent = count;
+  },
+
+  addCard(idx) {
+    const item = this.available[idx];
+    if (item.count <= 0) return;
+    const emptyIdx = this.deck.findIndex(x => x === null);
+    if (emptyIdx === -1) return; // deck full
+    item.count--;
+    this.deck[emptyIdx] = {value: item.value, type: item.type, display: item.display};
+    this.renderAvailable();
+    this.renderDeck();
+  },
+
+  removeCard(idx) {
+    const card = this.deck[idx];
+    if (!card) return;
+    // Return to available pool
+    const pool = this.available.find(a => a.display === card.display && a.type === card.type);
+    if (pool) pool.count++;
+    this.deck[idx] = null;
+    this.renderAvailable();
+    this.renderDeck();
+  },
+
+  save() {
+    const count = this.deck.filter(Boolean).length;
+    if (count !== 10) {
+      alert('Колода должна содержать ровно 10 карт. Сейчас: ' + count);
+      return;
+    }
+    // In real app: send deck to backend
+    alert('Колода сохранена (' + count + ' карт)');
+  },
+
+  clear() {
+    this.deck.forEach(card => {
+      if (!card) return;
+      const pool = this.available.find(a => a.display === card.display && a.type === card.type);
+      if (pool) pool.count++;
+    });
+    this.deck = Array(10).fill(null);
+    this.renderAvailable();
+    this.renderDeck();
+  }
+};
+
+/* ==============================================================
+   BOOT
+   ============================================================== */
+game.init();
+deckBuilder.init();
+</script>
+</body>
+</html>

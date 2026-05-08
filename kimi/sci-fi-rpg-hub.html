@@ -1,0 +1,933 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head><script>(function(){
+  function makeStore(){
+    var data = {};
+    var api = {
+      getItem: function(k){ return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+      setItem: function(k, v){ data[k] = String(v); },
+      removeItem: function(k){ delete data[k]; },
+      clear: function(){ data = {}; },
+      key: function(i){ return Object.keys(data)[i] || null; }
+    };
+    Object.defineProperty(api, 'length', { get: function(){ return Object.keys(data).length; } });
+    return api;
+  }
+  function tryShim(name){
+    var works = false;
+    try { works = !!window[name] && typeof window[name].getItem === 'function'; void window[name].length; }
+    catch (_) { works = false; }
+    if (works) return;
+    try { Object.defineProperty(window, name, { configurable: true, value: makeStore() }); }
+    catch (_) { try { window[name] = makeStore(); } catch (__) {} }
+  }
+  tryShim('localStorage');
+  tryShim('sessionStorage');
+})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Galaxy Hub — RPG Interface Concept</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;900&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     DESIGN SYSTEM — KOTOR-inspired Sci-Fi Datapad
+     ============================================================
+     Цвета:
+       --bg:           #05080f  (глубокий космос, основной фон)
+       --surface:      #0b1120  (фон панелей)
+       --surface-glass:rgba(11,17,32,0.88) (голографические панели)
+       --fg:           #e2e8f0  (основной текст)
+       --muted:        #5a6b82  (вторичный текст)
+       --border:       #1e293b  (границы, grid-линии)
+       --accent-cyan:  #06b6d4  (неон primary, hover, glow)
+       --accent-teal:  #2dd4bf  (неон secondary, планеты)
+       --accent-amber: #f59e0b  (amber, кредиты, энергия)
+       --accent-gold:  #fbbf24  (gold, премиум)
+       --danger:       #ef4444  (HP, ошибки)
+       --success:      #22c55e  (OK, онлайн-индикатор)
+       --info:         #6366f1  (EXP)
+
+     Типографика:
+       Display: Orbitron (все UI-лейблы, кнопки, навигация, счётчики)
+       Body:    Exo 2 (описания, чат, подписи)
+       Scale:   xs 9–10px | sm 11–12px | base 13px | lg 15–16px | xl 18–22px
+
+     Layout:
+       Таргет: 932×430 (primary), 844×390, desktop wide
+       Topbar: 44px
+       Sidebar: minmax(200px, 25%)
+       Bottom: 76px
+       Map: остальное пространство
+       Gap: 8px | Padding: 10–12px
+       Radius: 4px (острый sci-fi), 6–8px (крупные карточки)
+       Shadows: только glow от neon-акцентов, нет drop-shadow для «глубины»
+
+     Animations:
+       --t-fast: 0.15s | --t-base: 0.3s | --ease-out: cubic-bezier(0.16,1,0.3,1)
+  ============================================================ */
+
+  :root {
+    --bg: #05080f;
+    --surface: #0b1120;
+    --surface-glass: rgba(11, 17, 32, 0.88);
+    --fg: #e2e8f0;
+    --muted: #5a6b82;
+    --border: #1e293b;
+    --accent-cyan: #06b6d4;
+    --accent-teal: #2dd4bf;
+    --accent-amber: #f59e0b;
+    --accent-gold: #fbbf24;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --info: #6366f1;
+
+    --font-display: 'Orbitron', sans-serif;
+    --font-body: 'Exo 2', sans-serif;
+
+    --t-fast: 0.15s;
+    --t-base: 0.3s;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: #020408;
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ========== ROOT LAYOUT ========== */
+  #app {
+    width: 100vw; height: 100vh;
+    display: grid;
+    grid-template-rows: 44px 1fr 76px;
+    grid-template-columns: 1fr minmax(200px, 25%);
+    grid-template-areas:
+      "topbar topbar"
+      "map    sidebar"
+      "bottom bottom";
+    position: relative;
+  }
+
+  /* ========== SCANLINE OVERLAY ========== */
+  .scanlines {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 999;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(6, 182, 212, 0.025) 2px,
+      rgba(6, 182, 212, 0.025) 4px
+    );
+    mix-blend-mode: screen;
+  }
+
+  /* ========== TOP BAR ========== */
+  .topbar {
+    grid-area: topbar;
+    background: var(--surface-glass);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; gap: 12px;
+    z-index: 100;
+  }
+  .topbar-left, .topbar-center, .topbar-right {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-teal));
+    border: 2px solid rgba(6, 182, 212, 0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 12px; font-weight: 700;
+    color: var(--bg); flex-shrink: 0;
+  }
+  .player-name {
+    font-family: var(--font-display); font-size: 12px; font-weight: 600;
+    letter-spacing: 0.04em; color: var(--fg);
+  }
+  .level-badge {
+    font-size: 9px; font-family: var(--font-display);
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(6, 182, 212, 0.28);
+    color: var(--accent-cyan); padding: 1px 6px; border-radius: 4px;
+  }
+  .class-label {
+    font-size: 10px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .xp-bar {
+    width: 80px; height: 4px;
+    background: rgba(255,255,255,0.06); border-radius: 2px;
+    overflow: hidden; position: relative;
+  }
+  .xp-bar > .fill {
+    height: 100%; width: 65%;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--info));
+    border-radius: 2px; transition: width var(--t-base) var(--ease-out);
+  }
+  .currency-group { display: flex; align-items: center; gap: 10px; }
+  .currency {
+    display: flex; align-items: center; gap: 4px;
+    font-family: var(--font-display); font-size: 11px; font-weight: 500;
+  }
+  .currency .icon { width: 14px; height: 14px; }
+  .currency.credits { color: var(--accent-amber); }
+  .currency.premium { color: var(--accent-gold); }
+  .btn-icon {
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(251, 191, 36, 0.1);
+    border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 4px;
+    color: var(--accent-gold); cursor: pointer;
+    transition: all var(--t-fast);
+  }
+  .btn-icon:hover {
+    background: rgba(251, 191, 36, 0.25);
+    box-shadow: 0 0 8px rgba(251,191,36,0.3);
+  }
+
+  /* ========== MAP AREA ========== */
+  .map-area {
+    grid-area: map; position: relative; overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(6,182,212,0.05) 0%, transparent 55%),
+      radial-gradient(circle at 20% 80%, rgba(45,212,191,0.03) 0%, transparent 40%),
+      linear-gradient(180deg, var(--bg) 0%, #080c18 100%);
+    border-right: 1px solid var(--border);
+  }
+  .map-area::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(6,182,212,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(6,182,212,0.035) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* Central landing platform */
+  .platform {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 120px; height: 120px; border-radius: 50%;
+    border: 1px solid rgba(6,182,212,0.18);
+    background: radial-gradient(circle, rgba(6,182,212,0.06) 0%, transparent 70%);
+    box-shadow: 0 0 40px rgba(6,182,212,0.08), inset 0 0 20px rgba(6,182,212,0.04);
+    pointer-events: none;
+  }
+  .platform::after {
+    content: ''; position: absolute; inset: 20px; border-radius: 50%;
+    border: 1px dashed rgba(6,182,212,0.12);
+  }
+
+  /* Decorative structures (abstract buildings / pads) */
+  .structure {
+    position: absolute; pointer-events: none;
+    background: rgba(6,182,212,0.03);
+    border: 1px solid rgba(6,182,212,0.08);
+  }
+  .s1 { width: 40px; height: 28px; top: 28%; left: 34%; border-radius: 3px; }
+  .s2 { width: 24px; height: 24px; top: 22%; left: 62%; border-radius: 50%; }
+  .s3 { width: 50px; height: 18px; top: 66%; left: 58%; border-radius: 2px; }
+  .s4 { width: 18px; height: 40px; top: 58%; left: 30%; border-radius: 2px; }
+
+  /* Connection lines */
+  .map-connections { position: absolute; inset: 0; pointer-events: none; }
+  .map-connections svg { width: 100%; height: 100%; }
+
+  /* Map Nodes */
+  .node {
+    position: absolute; display: flex; flex-direction: column;
+    align-items: center; gap: 4px; cursor: pointer; z-index: 10;
+    transition: transform var(--t-base) var(--ease-out);
+  }
+  .node:hover { transform: translateY(-2px) scale(1.06); }
+  .node:active { transform: scale(0.96); }
+  .node-icon {
+    width: 44px; height: 44px;
+    background: var(--surface-glass);
+    border: 1px solid rgba(6, 182, 212, 0.35); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent-cyan);
+    box-shadow: 0 0 0 rgba(6,182,212,0);
+    transition: all var(--t-base) var(--ease-out);
+    position: relative; overflow: hidden;
+  }
+  .node:hover .node-icon {
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 18px rgba(6,182,212,0.3), inset 0 0 10px rgba(6,182,212,0.06);
+  }
+  .node.pulse .node-icon { animation: nodePulse 3s ease-in-out infinite; }
+  @keyframes nodePulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(6,182,212,0.15); }
+    50% { box-shadow: 0 0 14px 2px rgba(6,182,212,0.22); }
+  }
+  .node-label {
+    font-family: var(--font-display); font-size: 9px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--muted); text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    transition: color var(--t-fast);
+  }
+  .node:hover .node-label { color: var(--accent-cyan); }
+
+  /* Ripple on click */
+  .ripple {
+    position: absolute; border-radius: 50%;
+    background: rgba(6, 182, 212, 0.35);
+    transform: scale(0); animation: rippleAnim 0.6s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes rippleAnim { to { transform: scale(4); opacity: 0; } }
+
+  /* ========== SIDEBAR ========== */
+  .sidebar {
+    grid-area: sidebar; background: var(--surface-glass);
+    backdrop-filter: blur(12px); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    padding: 10px; gap: 10px; overflow: hidden; z-index: 90;
+  }
+  .planet-card {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px; background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border); border-radius: 6px;
+  }
+  .planet-visual {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+    background: radial-gradient(circle at 30% 30%, #4fd1c5, #0d9488, #064e3b);
+    box-shadow: 0 0 10px rgba(45,212,191,0.25);
+    animation: planetPulse 4s ease-in-out infinite;
+  }
+  @keyframes planetPulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(45,212,191,0.2); }
+    50% { box-shadow: 0 0 16px rgba(45,212,191,0.4); }
+  }
+  .planet-info { display: flex; flex-direction: column; gap: 2px; }
+  .planet-name {
+    font-family: var(--font-display); font-size: 11px;
+    font-weight: 600; color: var(--accent-teal);
+  }
+  .planet-sector {
+    font-size: 9px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+
+  .resource-bars { display: flex; flex-direction: column; gap: 6px; }
+  .res-row { display: flex; align-items: center; gap: 6px; }
+  .res-label {
+    width: 30px; font-family: var(--font-display); font-size: 8px;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .res-bar-bg {
+    flex: 1; height: 5px; background: rgba(255,255,255,0.05);
+    border-radius: 3px; overflow: hidden; position: relative;
+  }
+  .res-bar-fill {
+    height: 100%; border-radius: 3px; position: relative;
+    transition: width var(--t-base) var(--ease-out);
+  }
+  .res-bar-fill::after {
+    content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 20px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25));
+    animation: barShimmer 2.2s linear infinite;
+  }
+  @keyframes barShimmer { 0% { transform: translateX(0); } 100% { transform: translateX(50px); } }
+  .res-hp .res-bar-fill { background: var(--danger); width: 78%; }
+  .res-en .res-bar-fill { background: linear-gradient(90deg, var(--accent-amber), var(--accent-gold)); width: 45%; }
+  .res-exp .res-bar-fill { background: linear-gradient(90deg, var(--accent-cyan), var(--info)); width: 62%; }
+  .res-value {
+    width: 26px; text-align: right;
+    font-family: var(--font-display); font-size: 9px; color: var(--fg);
+  }
+
+  .quick-menu { display: flex; flex-direction: column; gap: 4px; margin-top: auto; }
+  .quick-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 4px; cursor: pointer;
+    transition: all var(--t-fast);
+    font-family: var(--font-display); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--muted); border: 1px solid transparent;
+  }
+  .quick-item:hover {
+    background: rgba(6, 182, 212, 0.07);
+    color: var(--accent-cyan);
+    border-color: rgba(6, 182, 212, 0.2);
+  }
+  .quick-item svg { width: 14px; height: 14px; opacity: 0.65; transition: opacity var(--t-fast); }
+  .quick-item:hover svg { opacity: 1; }
+
+  /* ========== BOTTOM ZONE ========== */
+  .bottom-zone {
+    grid-area: bottom; background: var(--surface-glass);
+    backdrop-filter: blur(10px); border-top: 1px solid var(--border);
+    display: flex; align-items: stretch; z-index: 100;
+  }
+  .bottom-tabs {
+    display: flex; align-items: center; gap: 4px;
+    padding: 0 10px; border-right: 1px solid var(--border);
+  }
+  .tab {
+    padding: 5px 12px; border-radius: 4px;
+    font-family: var(--font-display); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--muted); cursor: pointer; border: 1px solid transparent;
+    transition: all var(--t-fast); white-space: nowrap;
+  }
+  .tab:hover { color: var(--fg); }
+  .tab.active {
+    background: rgba(6, 182, 212, 0.1);
+    color: var(--accent-cyan);
+    border-color: rgba(6, 182, 212, 0.3);
+  }
+
+  .chat-area {
+    flex: 1; display: flex; align-items: center; gap: 8px;
+    padding: 0 10px; min-width: 0;
+  }
+  .chat-messages {
+    flex: 1; display: flex; flex-direction: column; gap: 3px;
+    overflow: hidden; overflow-y: auto; min-width: 0;
+    scrollbar-width: none;
+  }
+  .chat-messages::-webkit-scrollbar { display: none; }
+  .chat-row {
+    display: flex; align-items: baseline; gap: 6px;
+    font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chat-author { color: var(--accent-cyan); font-weight: 600; flex-shrink: 0; }
+  .chat-text { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .chat-time { color: rgba(255,255,255,0.22); font-size: 9px; flex-shrink: 0; margin-left: auto; }
+
+  .chat-input-group {
+    display: flex; align-items: center; gap: 6px; min-width: 140px; flex-shrink: 0;
+  }
+  .chat-input {
+    flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 4px; padding: 5px 8px; color: var(--fg);
+    font-family: var(--font-body); font-size: 11px; outline: none;
+    transition: border-color var(--t-fast);
+  }
+  .chat-input:focus { border-color: var(--accent-cyan); }
+  .chat-input::placeholder { color: rgba(255,255,255,0.2); }
+
+  .btn-send {
+    padding: 5px 10px; background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(6, 182, 212, 0.32); border-radius: 4px;
+    color: var(--accent-cyan); font-family: var(--font-display); font-size: 9px;
+    text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer;
+    transition: all var(--t-fast); white-space: nowrap;
+  }
+  .btn-send:hover {
+    background: rgba(6, 182, 212, 0.28);
+    box-shadow: 0 0 8px rgba(6,182,212,0.18);
+  }
+
+  .players-online {
+    width: 92px; border-left: 1px solid var(--border);
+    padding: 6px 8px; display: flex; flex-direction: column; gap: 3px;
+    overflow: hidden; flex-shrink: 0;
+  }
+  .players-header {
+    font-family: var(--font-display); font-size: 8px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    display: flex; justify-content: space-between;
+  }
+  .players-count { color: var(--accent-teal); }
+  .player-tag {
+    font-size: 10px; color: var(--muted); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .player-tag::before {
+    content: ''; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--success); flex-shrink: 0;
+  }
+
+  /* ========== MODALS ========== */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(5, 8, 15, 0.82);
+    backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 500; opacity: 0; transition: opacity var(--t-base);
+  }
+  .modal-overlay.active { display: flex; opacity: 1; }
+
+  .holo-panel {
+    width: 72%; max-width: 580px;
+    background: var(--surface-glass);
+    border: 1px solid rgba(6, 182, 212, 0.4); border-radius: 8px;
+    padding: 20px; position: relative; overflow: hidden;
+    transform: scale(0.92); transition: transform var(--t-base) var(--ease-out);
+    box-shadow: 0 0 40px rgba(6,182,212,0.12), inset 0 0 30px rgba(6,182,212,0.03);
+  }
+  .modal-overlay.active .holo-panel { transform: scale(1); }
+
+  /* Holographic top scan line */
+  .holo-panel::before {
+    content: ''; position: absolute; top: 0; left: -60%;
+    width: 60%; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+    opacity: 0.8; animation: holoScan 3s linear infinite;
+  }
+  @keyframes holoScan { 0% { left: -60%; } 100% { left: 100%; } }
+
+  /* Holographic micro-lines */
+  .holo-panel::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 3px,
+      rgba(6,182,212,0.015) 3px, rgba(6,182,212,0.015) 6px
+    );
+  }
+
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px; position: relative; z-index: 2;
+  }
+  .modal-title {
+    font-family: var(--font-display); font-size: 16px; font-weight: 700;
+    color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .modal-close {
+    width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 4px;
+    color: var(--muted); cursor: pointer; transition: all var(--t-fast); position: relative; z-index: 2;
+  }
+  .modal-close:hover { color: var(--danger); border-color: var(--danger); background: rgba(239,68,68,0.08); }
+
+  /* Modal: Jobs */
+  .job-list { display: flex; flex-direction: column; gap: 6px; position: relative; z-index: 2; }
+  .job-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border); border-radius: 4px;
+    transition: all var(--t-fast);
+  }
+  .job-row:hover { border-color: rgba(6,182,212,0.22); background: rgba(6,182,212,0.04); }
+  .job-name { flex: 1; font-size: 12px; font-weight: 500; }
+  .job-diff { font-size: 10px; color: var(--accent-amber); font-family: var(--font-display); white-space: nowrap; }
+  .job-reward { font-size: 10px; color: var(--accent-gold); font-family: var(--font-display); min-width: 56px; text-align: right; white-space: nowrap; }
+  .btn-accept {
+    padding: 4px 10px; background: rgba(6, 182, 212, 0.1);
+    border: 1px solid rgba(6, 182, 212, 0.32); border-radius: 4px;
+    color: var(--accent-cyan); font-family: var(--font-display); font-size: 9px;
+    text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer;
+    transition: all var(--t-fast); white-space: nowrap;
+  }
+  .btn-accept:hover {
+    background: rgba(6, 182, 212, 0.28);
+    box-shadow: 0 0 10px rgba(6,182,212,0.15);
+  }
+
+  /* Modal: Cantina */
+  .cantina-table {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    padding: 10px; position: relative; z-index: 2;
+  }
+  .table-surface {
+    width: 100%; height: 110px;
+    background:
+      radial-gradient(ellipse at center, rgba(6,182,212,0.07) 0%, transparent 65%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 10px);
+    border: 1px solid rgba(6,182,212,0.18); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  .card-placeholder {
+    width: 34px; height: 48px; background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 10px; color: var(--muted);
+    position: absolute;
+  }
+
+  /* ========== RESPONSIVE ========== */
+  @media (max-width: 844px) {
+    #app { grid-template-columns: 1fr 180px; }
+    .node-icon { width: 38px; height: 38px; }
+    .node-label { font-size: 8px; }
+    .chat-input-group { min-width: 100px; }
+    .planet-visual { width: 28px; height: 28px; }
+    .quick-item { font-size: 9px; padding: 5px 6px; }
+    .modal-title { font-size: 14px; }
+    .holo-panel { width: 84%; padding: 16px; }
+  }
+
+  @media (min-width: 1200px) {
+    body { display: flex; justify-content: center; align-items: center; background: #020408; }
+    #app {
+      width: 1200px; height: 520px;
+      border: 1px solid var(--border);
+      box-shadow: 0 0 60px rgba(0,0,0,0.8);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="scanlines"></div>
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="avatar">K</div>
+      <div class="player-name">Kael Vorn</div>
+      <div class="level-badge">LV.12</div>
+    </div>
+    <div class="topbar-center">
+      <span class="class-label">Охотник</span>
+      <div class="xp-bar" title="EXP 650 / 1000"><div class="fill"></div></div>
+    </div>
+    <div class="topbar-right">
+      <div class="currency credits">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v12"/><path d="M15 9.5a3 3 0 0 0-3-3h0a3 3 0 0 0-3 3v5a3 3 0 0 0 3 3h0a3 3 0 0 0 3-3"/></svg>
+        4,250
+      </div>
+      <div class="currency premium">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        120
+      </div>
+      <button class="btn-icon" aria-label="Пополнить">+</button>
+    </div>
+  </header>
+
+  <!-- ==================== MAP (CENTER) ==================== -->
+  <main class="map-area" id="mapArea">
+    <div class="platform"></div>
+    <div class="structure s1"></div>
+    <div class="structure s2"></div>
+    <div class="structure s3"></div>
+    <div class="structure s4"></div>
+
+    <!-- Connection lines -->
+    <div class="map-connections">
+      <svg xmlns="http://www.w3.org/2000/svg">
+        <line x1="20%" y1="25%" x2="50%" y2="50%" stroke="rgba(6,182,212,0.1)" stroke-width="1" stroke-dasharray="4 4"/>
+        <line x1="50%" y1="15%" x2="50%" y2="50%" stroke="rgba(6,182,212,0.1)" stroke-width="1" stroke-dasharray="4 4"/>
+        <line x1="80%" y1="25%" x2="50%" y2="50%" stroke="rgba(6,182,212,0.1)" stroke-width="1" stroke-dasharray="4 4"/>
+        <line x1="85%" y1="55%" x2="50%" y2="50%" stroke="rgba(6,182,212,0.1)" stroke-width="1" stroke-dasharray="4 4"/>
+        <line x1="75%" y1="80%" x2="50%" y2="50%" stroke="rgba(6,182,212,0.1)" stroke-width="1" stroke-dasharray="4 4"/>
+        <line x1="25%" y1="80%" x2="50%" y2="50%" stroke="rgba(6,182,212,0.1)" stroke-width="1" stroke-dasharray="4 4"/>
+        <line x1="15%" y1="55%" x2="50%" y2="50%" stroke="rgba(6,182,212,0.1)" stroke-width="1" stroke-dasharray="4 4"/>
+      </svg>
+    </div>
+
+    <!-- Nodes -->
+    <div class="node" style="top: 18%; left: 14%;" data-screen="jobs">
+      <div class="node-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      </div>
+      <div class="node-label">Работа</div>
+    </div>
+
+    <div class="node" style="top: 10%; left: 46%;" data-screen="cantina">
+      <div class="node-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+      </div>
+      <div class="node-label">Кантина</div>
+    </div>
+
+    <div class="node" style="top: 18%; left: 76%;" data-screen="shop">
+      <div class="node-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      </div>
+      <div class="node-label">Магазин</div>
+    </div>
+
+    <div class="node pulse" style="top: 46%; left: 82%;" data-screen="pvp">
+      <div class="node-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
+      </div>
+      <div class="node-label">Арена</div>
+    </div>
+
+    <div class="node" style="top: 74%; left: 72%;" data-screen="travel">
+      <div class="node-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
+      </div>
+      <div class="node-label">Порт</div>
+    </div>
+
+    <div class="node" style="top: 74%; left: 20%;" data-screen="inventory">
+      <div class="node-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10z"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M12 14v.01"/><path d="M12 18v.01"/></svg>
+      </div>
+      <div class="node-label">Склад</div>
+    </div>
+
+    <div class="node" style="top: 46%; left: 10%;" data-screen="chat">
+      <div class="node-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      </div>
+      <div class="node-label">Комлинк</div>
+    </div>
+
+    <div class="node" style="top: 62%; left: 44%;" data-screen="profile">
+      <div class="node-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <div class="node-label">Профиль</div>
+    </div>
+  </main>
+
+  <!-- ==================== SIDEBAR (RIGHT) ==================== -->
+  <aside class="sidebar">
+    <div class="planet-card">
+      <div class="planet-visual"></div>
+      <div class="planet-info">
+        <div class="planet-name">Ксилос-Прайм</div>
+        <div class="planet-sector">Сектор Вельд</div>
+      </div>
+    </div>
+
+    <div class="resource-bars">
+      <div class="res-row res-hp">
+        <div class="res-label">HP</div>
+        <div class="res-bar-bg"><div class="res-bar-fill"></div></div>
+        <div class="res-value">780</div>
+      </div>
+      <div class="res-row res-en">
+        <div class="res-label">EN</div>
+        <div class="res-bar-bg"><div class="res-bar-fill"></div></div>
+        <div class="res-value">45</div>
+      </div>
+      <div class="res-row res-exp">
+        <div class="res-label">EXP</div>
+        <div class="res-bar-bg"><div class="res-bar-fill"></div></div>
+        <div class="res-value">650</div>
+      </div>
+    </div>
+
+    <div class="quick-menu">
+      <div class="quick-item" data-screen="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Профиль
+      </div>
+      <div class="quick-item" data-screen="inventory">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10z"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Инвентарь
+      </div>
+      <div class="quick-item" data-screen="equipment">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Экипировка
+      </div>
+      <div class="quick-item" data-screen="stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Силы
+      </div>
+      <div class="quick-item" data-screen="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Настройки
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== BOTTOM ZONE ==================== -->
+  <footer class="bottom-zone">
+    <div class="bottom-tabs">
+      <div class="tab active" data-tab="map">Карта</div>
+      <div class="tab" data-tab="players">Игроки</div>
+      <div class="tab" data-tab="help">Помощь</div>
+    </div>
+
+    <div class="chat-area">
+      <div class="chat-messages">
+        <div class="chat-row">
+          <span class="chat-author">Zeevo:</span>
+          <span class="chat-text">Кто-то видел редкий лут на Арена-3?</span>
+          <span class="chat-time">14:02</span>
+        </div>
+        <div class="chat-row">
+          <span class="chat-author">Mira:</span>
+          <span class="chat-text">Продаю импульсные батареи, дёшево</span>
+          <span class="chat-time">14:05</span>
+        </div>
+        <div class="chat-row">
+          <span class="chat-author" style="color:var(--accent-amber)">System:</span>
+          <span class="chat-text">Новый контракт доступен в Доках</span>
+          <span class="chat-time">14:08</span>
+        </div>
+      </div>
+      <div class="chat-input-group">
+        <input class="chat-input" type="text" placeholder="Сообщение..." maxlength="100">
+        <button class="btn-send">→</button>
+      </div>
+    </div>
+
+    <div class="players-online">
+      <div class="players-header">
+        <span>Онлайн</span>
+        <span class="players-count">1,247</span>
+      </div>
+      <div class="player-tag">Kael Vorn</div>
+      <div class="player-tag">Zeevo_R</div>
+      <div class="player-tag">Mira_T</div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL OVERLAY ==================== -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="holo-panel" id="modalPanel">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Заголовок</div>
+        <button class="modal-close" id="modalClose" aria-label="Закрыть">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ============================================================
+     MOCK DATA & STATE
+     ============================================================ */
+  const state = {
+    currentTab: 'map',
+    modalOpen: false,
+    modalType: null
+  };
+
+  const jobsData = [
+    { name: 'Патруль Периметра', diff: '★★☆☆☆', reward: '850 Cr' },
+    { name: 'Контрабанда Медпакетов', diff: '★★★☆☆', reward: '1,200 Cr' },
+    { name: 'Ремонт Генератора', diff: '★☆☆☆☆', reward: '400 Cr' },
+    { name: 'Охота на Автоматонов', diff: '★★★★☆', reward: '2,100 Cr' },
+  ];
+
+  /* ============================================================
+     RIPPLE FEEDBACK
+     ============================================================ */
+  function createRipple(el, clientX, clientY) {
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    const rect = el.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (clientX - rect.left - size / 2) + 'px';
+    ripple.style.top = (clientY - rect.top - size / 2) + 'px';
+    el.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 600);
+  }
+
+  /* ============================================================
+     MODAL SYSTEM
+     ============================================================ */
+  const modalOverlay = document.getElementById('modalOverlay');
+  const modalTitle   = document.getElementById('modalTitle');
+  const modalBody    = document.getElementById('modalBody');
+  const modalClose   = document.getElementById('modalClose');
+
+  function openModal(type) {
+    state.modalOpen = true;
+    state.modalType = type;
+    modalOverlay.classList.add('active');
+    renderModal(type);
+  }
+  function closeModal() {
+    state.modalOpen = false;
+    state.modalType = null;
+    modalOverlay.classList.remove('active');
+  }
+
+  function renderModal(type) {
+    if (type === 'jobs') {
+      modalTitle.textContent = 'Доступные контракты';
+      modalBody.innerHTML = '<div class="job-list">' +
+        jobsData.map(j => `
+          <div class="job-row">
+            <div class="job-name">${j.name}</div>
+            <div class="job-diff">${j.diff}</div>
+            <div class="job-reward">${j.reward}</div>
+            <button class="btn-accept">Взять</button>
+          </div>
+        `).join('') + '</div>';
+    } else if (type === 'cantina') {
+      modalTitle.textContent = 'Кантина — Карточный стол';
+      modalBody.innerHTML = `
+        <div class="cantina-table">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Стол #7 — Ожидание противника...</div>
+          <div class="table-surface">
+            <div class="card-placeholder" style="transform:rotate(-8deg);left:30%;">+3</div>
+            <div class="card-placeholder" style="transform:rotate(4deg);left:42%;">−2</div>
+            <div class="card-placeholder" style="transform:rotate(-3deg);left:54%;">+1</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-accept">Сдать карты</button>
+            <button class="btn-accept">Пас</button>
+          </div>
+        </div>
+      `;
+    } else {
+      modalTitle.textContent = type;
+      modalBody.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:20px 0;text-align:center;">[Экран заглушка: ' + escapeHtml(type) + ']</div>';
+    }
+  }
+
+  modalClose.addEventListener('click', closeModal);
+  modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+
+  /* ============================================================
+     MAP NODES
+     ============================================================ */
+  document.querySelectorAll('.node').forEach(node => {
+    node.addEventListener('click', (e) => {
+      createRipple(node.querySelector('.node-icon'), e.clientX, e.clientY);
+      const screen = node.dataset.screen;
+      setTimeout(() => openModal(screen), 150);
+    });
+  });
+
+  /* ============================================================
+     QUICK MENU
+     ============================================================ */
+  document.querySelectorAll('.quick-item').forEach(item => {
+    item.addEventListener('click', () => openModal(item.dataset.screen));
+  });
+
+  /* ============================================================
+     TABS
+     ============================================================ */
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      state.currentTab = tab.dataset.tab;
+    });
+  });
+
+  /* ============================================================
+     CHAT
+     ============================================================ */
+  const chatInput = document.querySelector('.chat-input');
+  const btnSend   = document.querySelector('.btn-send');
+  const chatMessages = document.querySelector('.chat-messages');
+
+  function escapeHtml(t) {
+    return t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  }
+  function sendChat() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+    const row = document.createElement('div');
+    row.className = 'chat-row';
+    row.innerHTML = '<span class="chat-author" style="color:var(--accent-teal);">Kael:</span><span class="chat-text">' + escapeHtml(text) + '</span><span class="chat-time">Сейчас</span>';
+    chatMessages.appendChild(row);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    chatInput.value = '';
+  }
+  btnSend.addEventListener('click', sendChat);
+  chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+</script>
+</body>
+</html>

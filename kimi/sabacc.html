@@ -1,0 +1,1427 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head><script>(function(){
+  function makeStore(){
+    var data = {};
+    var api = {
+      getItem: function(k){ return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+      setItem: function(k, v){ data[k] = String(v); },
+      removeItem: function(k){ delete data[k]; },
+      clear: function(){ data = {}; },
+      key: function(i){ return Object.keys(data)[i] || null; }
+    };
+    Object.defineProperty(api, 'length', { get: function(){ return Object.keys(data).length; } });
+    return api;
+  }
+  function tryShim(name){
+    var works = false;
+    try { works = !!window[name] && typeof window[name].getItem === 'function'; void window[name].length; }
+    catch (_) { works = false; }
+    if (works) return;
+    try { Object.defineProperty(window, name, { configurable: true, value: makeStore() }); }
+    catch (_) { try { window[name] = makeStore(); } catch (__) {} }
+  }
+  tryShim('localStorage');
+  tryShim('sessionStorage');
+})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sabacc — Galaxy Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;900&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     SABACC DESIGN SYSTEM — KOTOR-inspired Sci-Fi Datapad
+     ============================================================ */
+  :root {
+    --bg: #05080f;
+    --surface: #0b1120;
+    --surface-glass: rgba(11, 17, 32, 0.92);
+    --fg: #e2e8f0;
+    --muted: #5a6b82;
+    --border: #1e293b;
+    --accent-cyan: #06b6d4;
+    --accent-teal: #2dd4bf;
+    --accent-amber: #f59e0b;
+    --accent-gold: #fbbf24;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --info: #6366f1;
+    --silver: #94a3b8;
+    --silver-bright: #cbd5e1;
+
+    --card-w: 68px;
+    --card-h: 96px;
+    --token-size: 30px;
+    --chip-size: 18px;
+
+    --font-display: 'Orbitron', sans-serif;
+    --font-body: 'Exo 2', sans-serif;
+
+    --t-fast: 0.15s;
+    --t-base: 0.25s;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: #020408;
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #app {
+    width: 100vw; height: 100vh;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+
+  .scanlines {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 999;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(6, 182, 212, 0.025) 2px,
+      rgba(6, 182, 212, 0.025) 4px
+    );
+    mix-blend-mode: screen;
+  }
+
+  /* ============================================================
+     TOP ZONE
+     ============================================================ */
+  .sabacc-top {
+    height: 50px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+
+  .pblock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .pblock.right { flex-direction: row-reverse; text-align: right; }
+  .pblock.right .pblock-info { align-items: flex-end; }
+
+  .pblock-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 10px; font-weight: 700;
+    color: var(--bg); flex-shrink: 0;
+  }
+  .pblock-avatar.player {
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-teal));
+    border: 2px solid rgba(6, 182, 212, 0.4);
+  }
+  .pblock-avatar.dealer {
+    background: linear-gradient(135deg, var(--danger), #991b1b);
+    border: 2px solid rgba(239, 68, 68, 0.4);
+  }
+
+  .pblock-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .pblock-name {
+    font-family: var(--font-display); font-size: 10px;
+    font-weight: 600; letter-spacing: 0.03em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pblock-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pblock-wins {
+    display: flex; gap: 3px;
+  }
+  .win-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: transparent;
+    transition: all var(--t-fast);
+  }
+  .win-dot.won {
+    background: var(--success);
+    border-color: var(--success);
+    box-shadow: 0 0 5px rgba(34,197,94,0.45);
+  }
+  .pblock-chips {
+    font-size: 9px; color: var(--muted);
+    display: flex; align-items: center; gap: 3px;
+    white-space: nowrap;
+  }
+  .pblock-chips .chip-mini {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-amber), var(--accent-gold));
+    border: 1px solid rgba(251,191,36,0.4);
+    display: inline-block;
+  }
+  .pblock-chips .amt { color: var(--accent-amber); font-weight: 600; }
+
+  /* Round info — absolute center */
+  .round-info {
+    position: absolute;
+    left: 50%; transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    pointer-events: none;
+  }
+  .round-badge {
+    font-family: var(--font-display); font-size: 11px;
+    font-weight: 700; color: var(--accent-cyan);
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .turn-badge {
+    font-family: var(--font-display); font-size: 9px;
+    color: var(--fg); letter-spacing: 0.04em;
+  }
+  .phase-badge {
+    font-family: var(--font-display); font-size: 8px;
+    color: var(--accent-amber); text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .timer {
+    font-family: var(--font-display); font-size: 13px;
+    font-weight: 700; color: var(--fg); line-height: 1;
+    margin-top: 1px;
+    transition: color var(--t-fast);
+  }
+  .timer.warning {
+    color: var(--danger);
+    animation: timerPulse 0.8s ease-in-out infinite;
+  }
+  @keyframes timerPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  /* ============================================================
+     TABLE ZONE
+     ============================================================ */
+  .sabacc-table {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 50%, rgba(6,182,212,0.035) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 50%, rgba(245,158,11,0.015) 0%, transparent 40%),
+      linear-gradient(180deg, #060a14 0%, #0a1020 40%, #0a1020 60%, #060a14 100%);
+  }
+  .sabacc-table::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(6,182,212,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(6,182,212,0.02) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  /* Decorative oval table surface */
+  .table-surface {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 65%; height: 70%;
+    border-radius: 50%;
+    border: 1px solid rgba(6,182,212,0.06);
+    background: radial-gradient(ellipse at center, rgba(6,182,212,0.02) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .table-surface::after {
+    content: ''; position: absolute; inset: 20px; border-radius: 50%;
+    border: 1px dashed rgba(6,182,212,0.04);
+  }
+
+  /* Hands */
+  .hand-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    z-index: 5;
+    position: relative;
+  }
+  .hand-row.dealer-hand { margin-top: 2px; }
+  .hand-row.player-hand { margin-bottom: 2px; }
+  .hand-label {
+    font-family: var(--font-display); font-size: 8px;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.07em; text-align: center;
+    margin-bottom: 3px;
+  }
+
+  /* ============================================================
+     CARDS
+     ============================================================ */
+  .sabacc-card {
+    width: var(--card-w);
+    height: var(--card-h);
+    border-radius: 8px;
+    border: 1.5px solid;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 0 6px;
+    position: relative;
+    transition: transform var(--t-base) var(--ease-out), box-shadow var(--t-base);
+    font-family: var(--font-display);
+    user-select: none;
+    --glow: transparent;
+  }
+  .sabacc-card.sand {
+    border-color: rgba(245,158,11,0.45);
+    background: linear-gradient(180deg, rgba(245,158,11,0.16) 0%, rgba(5,8,15,0.96) 22%, rgba(5,8,15,0.96) 78%, rgba(245,158,11,0.16) 100%);
+    color: var(--accent-amber);
+    --glow: rgba(245,158,11,0.3);
+  }
+  .sabacc-card.blood {
+    border-color: rgba(239,68,68,0.45);
+    background: linear-gradient(180deg, rgba(239,68,68,0.16) 0%, rgba(5,8,15,0.96) 22%, rgba(5,8,15,0.96) 78%, rgba(239,68,68,0.16) 100%);
+    color: var(--danger);
+    --glow: rgba(239,68,68,0.3);
+  }
+  .sabacc-card.sylop {
+    border-color: rgba(6,182,212,0.5);
+    background: linear-gradient(180deg, rgba(6,182,212,0.12) 0%, rgba(5,8,15,0.96) 22%, rgba(5,8,15,0.96) 78%, rgba(6,182,212,0.12) 100%);
+    color: var(--accent-cyan);
+    --glow: rgba(6,182,212,0.35);
+    background-size: 200% 200%;
+    animation: sylopShimmer 3.5s ease infinite;
+  }
+  @keyframes sylopShimmer {
+    0% { background-position: 0% 50%; filter: brightness(1); }
+    50% { background-position: 100% 50%; filter: brightness(1.15); }
+    100% { background-position: 0% 50%; filter: brightness(1); }
+  }
+  .sabacc-card.impostor {
+    border-color: rgba(148,163,184,0.35);
+    background: linear-gradient(180deg, rgba(148,163,184,0.08) 0%, rgba(5,8,15,0.96) 22%, rgba(5,8,15,0.96) 78%, rgba(148,163,184,0.08) 100%);
+    color: var(--silver);
+    --glow: rgba(148,163,184,0.15);
+  }
+  .sabacc-card.hidden {
+    border-color: rgba(90,107,130,0.22);
+    background: linear-gradient(180deg, rgba(30,41,59,0.45) 0%, rgba(5,8,15,0.96) 22%, rgba(5,8,15,0.96) 78%, rgba(30,41,59,0.45) 100%);
+    color: var(--muted);
+    --glow: transparent;
+  }
+  .sabacc-card.empty {
+    border-color: rgba(255,255,255,0.04);
+    background: transparent;
+    --glow: transparent;
+  }
+  .sabacc-card:hover {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 0 16px var(--glow);
+    z-index: 10;
+  }
+  .sabacc-card .card-label {
+    font-size: 8px; letter-spacing: 0.08em;
+    text-transform: uppercase; opacity: 0.85;
+    text-align: center;
+  }
+  .sabacc-card .card-value {
+    font-size: 22px; font-weight: 900; line-height: 1;
+    text-shadow: 0 0 10px var(--glow);
+    text-align: center;
+  }
+  .sabacc-card .card-pip {
+    font-size: 9px; opacity: 0.45; line-height: 1;
+  }
+  .sabacc-card .card-dice-res {
+    font-size: 9px; color: var(--accent-cyan);
+    margin-top: -2px; font-weight: 600;
+  }
+  .sabacc-card .dice-icon {
+    width: 14px; height: 14px;
+    opacity: 0.5;
+  }
+
+  /* Card replace animation */
+  .card-replace {
+    animation: cardReplace 0.35s ease-out;
+  }
+  @keyframes cardReplace {
+    0% { transform: translateX(0) rotateY(0deg); opacity: 1; }
+    40% { transform: translateX(-14px) rotateY(90deg); opacity: 0.3; }
+    60% { transform: translateX(14px) rotateY(90deg); opacity: 0.3; }
+    100% { transform: translateX(0) rotateY(0deg); opacity: 1; }
+  }
+
+  /* ============================================================
+     CENTER ZONE — DIFF + TARGET
+     ============================================================ */
+  .center-zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    z-index: 5;
+    position: relative;
+  }
+  .diff-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 4px 10px;
+    background: rgba(11,17,32,0.7);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    min-width: 48px;
+  }
+  .diff-box.hidden-state {
+    opacity: 0.35;
+    filter: grayscale(0.6);
+  }
+  .diff-value {
+    font-family: var(--font-display);
+    font-size: 18px; font-weight: 900;
+    color: var(--accent-cyan); line-height: 1;
+    transition: color var(--t-fast);
+  }
+  .diff-value.bust { color: var(--danger); }
+  .diff-label {
+    font-family: var(--font-display); font-size: 7px;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+  .target-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+  .target-value {
+    font-family: var(--font-display);
+    font-size: 26px; font-weight: 900;
+    color: rgba(6,182,212,0.12); line-height: 1;
+  }
+  .target-label {
+    font-family: var(--font-display); font-size: 7px;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ============================================================
+     SHIFT TOKENS
+     ============================================================ */
+  .tokens-col {
+    position: absolute;
+    top: 50%; transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 5;
+  }
+  .tokens-col.left { left: 5%; }
+  .tokens-col.right { right: 5%; }
+  .tokens-label {
+    font-family: var(--font-display); font-size: 7px;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.07em; margin-bottom: 2px;
+  }
+  .shift-token {
+    width: var(--token-size); height: var(--token-size);
+    border-radius: 50%;
+    background: linear-gradient(135deg, #64748b, #94a3b8);
+    border: 2px solid rgba(148,163,184,0.45);
+    box-shadow: 0 0 6px rgba(148,163,184,0.15);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all var(--t-fast);
+    position: relative;
+  }
+  .shift-token::after {
+    content: 'S';
+    font-family: var(--font-display); font-size: 9px;
+    color: var(--bg); font-weight: 900;
+  }
+  .shift-token:hover:not(.used):not(.disabled) {
+    box-shadow: 0 0 14px rgba(148,163,184,0.45);
+    transform: scale(1.12);
+  }
+  .shift-token.used {
+    opacity: 0.2; pointer-events: none;
+    box-shadow: none; filter: grayscale(1);
+  }
+  .shift-token.disabled {
+    opacity: 0.35; pointer-events: none;
+  }
+  .shift-token.selected {
+    border-color: var(--silver-bright);
+    box-shadow: 0 0 18px rgba(148,163,184,0.55);
+    animation: tokenPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes tokenPulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(148,163,184,0.25); }
+    50% { box-shadow: 0 0 20px rgba(148,163,184,0.6); }
+  }
+  .token-tooltip {
+    position: absolute;
+    left: calc(100% + 8px); top: 50%; transform: translateY(-50%);
+    background: var(--surface-glass);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3px 7px;
+    font-family: var(--font-display); font-size: 8px;
+    color: var(--fg); white-space: nowrap;
+    opacity: 0; pointer-events: none;
+    transition: opacity var(--t-fast);
+    z-index: 100;
+  }
+  .tokens-col.left .token-tooltip { left: calc(100% + 8px); right: auto; }
+  .tokens-col.right .token-tooltip { right: calc(100% + 8px); left: auto; }
+  .shift-token:hover .token-tooltip { opacity: 1; }
+
+  /* ============================================================
+     BOTTOM ZONE
+     ============================================================ */
+  .sabacc-bottom {
+    height: 54px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 12px;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+  .action-btns {
+    display: flex; align-items: center; gap: 7px;
+    flex-shrink: 0;
+  }
+  .btn-action {
+    padding: 6px 12px;
+    background: rgba(6, 182, 212, 0.1);
+    border: 1px solid rgba(6, 182, 212, 0.32);
+    border-radius: 4px;
+    color: var(--accent-cyan);
+    font-family: var(--font-display); font-size: 9px;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    cursor: pointer; transition: all var(--t-fast);
+    white-space: nowrap;
+  }
+  .btn-action:hover:not(:disabled) {
+    background: rgba(6, 182, 212, 0.28);
+    box-shadow: 0 0 12px rgba(6,182,212,0.15);
+  }
+  .btn-action.secondary {
+    border-color: rgba(239, 68, 68, 0.3);
+    color: var(--danger);
+    background: rgba(239, 68, 68, 0.06);
+  }
+  .btn-action.secondary:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.2);
+    box-shadow: 0 0 12px rgba(239,68,68,0.12);
+  }
+  .btn-action:disabled {
+    opacity: 0.25; cursor: not-allowed; box-shadow: none;
+  }
+  .btn-action.gold {
+    border-color: rgba(245, 158, 11, 0.35);
+    color: var(--accent-amber);
+    background: rgba(245, 158, 11, 0.08);
+  }
+  .btn-action.gold:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.22);
+    box-shadow: 0 0 12px rgba(245,158,11,0.15);
+  }
+
+  .action-log {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .log-entry {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.35;
+  }
+  .log-entry.system { color: var(--accent-amber); }
+  .log-entry.player { color: var(--accent-cyan); }
+  .log-entry.dealer { color: var(--danger); }
+
+  /* ============================================================
+     RESULT OVERLAY
+     ============================================================ */
+  .result-overlay {
+    position: absolute; inset: 0;
+    background: rgba(5, 8, 15, 0.88);
+    backdrop-filter: blur(10px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 500;
+    opacity: 0;
+    transition: opacity var(--t-base);
+  }
+  .result-overlay.active { display: flex; opacity: 1; }
+  .result-title {
+    font-family: var(--font-display);
+    font-size: 24px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    line-height: 1;
+  }
+  .result-title.win {
+    color: var(--success);
+    text-shadow: 0 0 30px rgba(34,197,94,0.4);
+    animation: resultGlow 1.5s ease-in-out infinite;
+  }
+  .result-title.lose {
+    color: var(--danger);
+    text-shadow: 0 0 30px rgba(239,68,68,0.4);
+    animation: resultGlow 1.5s ease-in-out infinite;
+  }
+  @keyframes resultGlow {
+    0%, 100% { text-shadow: 0 0 20px currentColor; }
+    50% { text-shadow: 0 0 40px currentColor; }
+  }
+  .result-detail {
+    font-size: 11px; color: var(--muted);
+    text-align: center; max-width: 280px;
+    line-height: 1.5;
+  }
+  .result-btn {
+    margin-top: 6px;
+    padding: 7px 18px;
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(6, 182, 212, 0.35);
+    border-radius: 4px;
+    color: var(--accent-cyan);
+    font-family: var(--font-display); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    cursor: pointer; transition: all var(--t-fast);
+  }
+  .result-btn:hover {
+    background: rgba(6, 182, 212, 0.3);
+    box-shadow: 0 0 16px rgba(6,182,212,0.2);
+  }
+
+  /* ============================================================
+     DICE FLICKER (for impostor reveal)
+     ============================================================ */
+  .dice-flicker {
+    animation: diceFlicker 1.2s steps(10) forwards;
+  }
+  @keyframes diceFlicker {
+    0% { opacity: 1; }
+    10% { opacity: 0.2; }
+    20% { opacity: 1; }
+    30% { opacity: 0.2; }
+    40% { opacity: 1; }
+    50% { opacity: 0.2; }
+    60% { opacity: 1; }
+    70% { opacity: 0.2; }
+    80% { opacity: 1; }
+    90% { opacity: 0.3; }
+    100% { opacity: 1; }
+  }
+
+  /* ============================================================
+     STATE DEBUG PANEL (compact, developer-only)
+     ============================================================ */
+  .state-debug {
+    position: absolute;
+    bottom: 60px; right: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    z-index: 50;
+    opacity: 0.35;
+    transition: opacity var(--t-fast);
+  }
+  .state-debug:hover { opacity: 1; }
+  .state-debug span {
+    font-family: var(--font-display); font-size: 7px;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .state-debug button {
+    padding: 2px 5px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--muted);
+    font-family: var(--font-display); font-size: 7px;
+    cursor: pointer; line-height: 1;
+  }
+  .state-debug button:hover { color: var(--accent-cyan); border-color: rgba(6,182,212,0.3); }
+
+  /* ============================================================
+     RESPONSIVE
+     ============================================================ */
+  @media (max-width: 844px) {
+    :root {
+      --card-w: 56px;
+      --card-h: 80px;
+      --token-size: 24px;
+      --chip-size: 14px;
+    }
+    .sabacc-top { height: 42px; padding: 0 10px; }
+    .pblock-avatar { width: 24px; height: 24px; font-size: 9px; }
+    .pblock-name { font-size: 9px; }
+    .pblock-chips { font-size: 8px; }
+    .round-badge { font-size: 9px; }
+    .turn-badge { font-size: 8px; }
+    .phase-badge { font-size: 7px; }
+    .timer { font-size: 11px; }
+    .sabacc-table { padding: 8px 10px; }
+    .sabacc-card .card-value { font-size: 18px; }
+    .sabacc-card .card-label { font-size: 7px; }
+    .diff-value { font-size: 14px; }
+    .target-value { font-size: 20px; }
+    .sabacc-bottom { height: 46px; padding: 0 10px; gap: 8px; }
+    .btn-action { padding: 5px 9px; font-size: 8px; }
+    .log-entry { font-size: 9px; }
+    .tokens-col.left { left: 3%; }
+    .tokens-col.right { right: 3%; }
+    .shift-token::after { font-size: 8px; }
+    .center-zone { gap: 16px; }
+    .hand-row { gap: 8px; }
+  }
+
+  @media (min-width: 1200px) {
+    body { display: flex; justify-content: center; align-items: center; background: #020408; }
+    #app {
+      width: 1200px; height: 520px;
+      border: 1px solid var(--border);
+      box-shadow: 0 0 60px rgba(0,0,0,0.8);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="scanlines"></div>
+
+  <!-- ==================== TOP ZONE ==================== -->
+  <div class="sabacc-top">
+    <!-- Player block -->
+    <div class="pblock">
+      <div class="pblock-avatar player" id="pAvatar">K</div>
+      <div class="pblock-info">
+        <div class="pblock-name" id="pName">Kael Vorn</div>
+        <div class="pblock-meta">
+          <div class="pblock-wins" id="pWins">
+            <span class="win-dot"></span><span class="win-dot"></span><span class="win-dot"></span>
+          </div>
+          <div class="pblock-chips">
+            <span class="chip-mini"></span> <span class="amt" id="pChips">850</span>
+            <span style="color:var(--muted);margin:0 3px;">|</span>
+            <span id="pInvested">50</span> в банк
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center round info -->
+    <div class="round-info">
+      <div class="round-badge" id="roundBadge">ROUND 1</div>
+      <div class="turn-badge" id="turnBadge">TURN 1 OF 3</div>
+      <div class="phase-badge" id="phaseBadge">DRAW PHASE</div>
+      <div class="timer" id="timer">00:30</div>
+    </div>
+
+    <!-- Dealer block -->
+    <div class="pblock right">
+      <div class="pblock-avatar dealer" id="dAvatar">D</div>
+      <div class="pblock-info">
+        <div class="pblock-name" id="dName">Doton Het</div>
+        <div class="pblock-meta">
+          <div class="pblock-wins" id="dWins">
+            <span class="win-dot"></span><span class="win-dot"></span><span class="win-dot"></span>
+          </div>
+          <div class="pblock-chips">
+            <span id="dInvested">50</span> в банк
+            <span style="color:var(--muted);margin:0 3px;">|</span>
+            <span class="chip-mini"></span> <span class="amt" id="dChips">1200</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TABLE ZONE ==================== -->
+  <div class="sabacc-table">
+    <div class="table-surface"></div>
+
+    <!-- Dealer hand -->
+    <div class="hand-row dealer-hand">
+      <div class="sabacc-card hidden" id="dealerBlood"></div>
+      <div class="sabacc-card hidden" id="dealerSand"></div>
+    </div>
+
+    <!-- Center: diff + target -->
+    <div class="center-zone">
+      <div class="diff-box" id="pDiffBox">
+        <div class="diff-value" id="pDiff">0</div>
+        <div class="diff-label">Ваш diff</div>
+      </div>
+
+      <div class="target-box">
+        <div class="target-value">0</div>
+        <div class="target-label">TARGET</div>
+      </div>
+
+      <div class="diff-box hidden-state" id="dDiffBox">
+        <div class="diff-value" id="dDiff">?</div>
+        <div class="diff-label">Дилер diff</div>
+      </div>
+    </div>
+
+    <!-- Shift tokens -->
+    <div class="tokens-col left">
+      <div class="tokens-label">Shift</div>
+      <div id="pTokens"></div>
+    </div>
+    <div class="tokens-col right">
+      <div class="tokens-label">Shift</div>
+      <div id="dTokens"></div>
+    </div>
+
+    <!-- Player hand -->
+    <div class="hand-row player-hand">
+      <div class="sabacc-card empty" id="playerSand"></div>
+      <div class="sabacc-card empty" id="playerBlood"></div>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM ZONE ==================== -->
+  <div class="sabacc-bottom">
+    <div class="action-btns" id="actionButtons">
+      <button class="btn-action" id="btnSand" onclick="SABACC.drawSand()">Draw Sand</button>
+      <button class="btn-action" id="btnBlood" onclick="SABACC.drawBlood()">Draw Blood</button>
+      <button class="btn-action secondary" id="btnStand" onclick="SABACC.stand()">Stand</button>
+    </div>
+    <div class="action-btns" id="lobbyButtons" style="display:none;">
+      <button class="btn-action gold" onclick="SABACC.startRound()">Start Round</button>
+    </div>
+
+    <div class="action-log" id="actionLog">
+      <div class="log-entry system">Стол готов. Нажмите Start Round для начала.</div>
+    </div>
+  </div>
+
+  <!-- ==================== RESULT OVERLAY ==================== -->
+  <div class="result-overlay" id="resultOverlay">
+    <div class="result-title" id="resultTitle">ПОБЕДА</div>
+    <div class="result-detail" id="resultDetail"></div>
+    <button class="result-btn" id="resultBtn" onclick="SABACC.hideResult()">Продолжить</button>
+  </div>
+
+  <!-- ==================== STATE DEBUG (dev) ==================== -->
+  <div class="state-debug">
+    <span>State</span>
+    <button onclick="SABACC.startRound()">Restart</button>
+    <button onclick="SABACC.setState('reveal')">Reveal</button>
+    <button onclick="SABACC.setState('matchResult')">Match</button>
+  </div>
+</div>
+
+<script>
+/* ==============================================================
+   SABACC STATE MACHINE & GAME LOGIC
+   ============================================================== */
+
+const SABACC = {
+  // ---- State ----
+  state: 'lobby',       // lobby | playerTurn | dealerAction | reveal | impostorReveal | roundResult | matchResult
+  round: 1,
+  turn: 1,
+  phase: 'draw',        // draw | shift | reveal | stand
+  timer: 30,
+  timerInterval: null,
+  log: [],
+
+  // ---- Player ----
+  p: {
+    name: 'Kael Vorn', avatar: 'K',
+    chips: 850, invested: 50, wins: 0,
+    tokens: [
+      { id: 'freeDraw', name: 'Free Draw', used: false },
+      { id: 'tax',      name: 'Tax Opponent', used: false },
+      { id: 'refund',   name: 'Refund Chip', used: false }
+    ],
+    hand: { sand: null, blood: null },
+    stood: false,
+    diff: 0, sum: 0
+  },
+
+  // ---- Dealer ----
+  d: {
+    name: 'Doton Het', avatar: 'D',
+    chips: 1200, invested: 50, wins: 0,
+    tokens: [
+      { id: 't1', name: 'Shift', used: false },
+      { id: 't2', name: 'Shift', used: false },
+      { id: 't3', name: 'Shift', used: false }
+    ],
+    hand: { sand: null, blood: null },
+    stood: false,
+    diff: 0, sum: 0
+  },
+
+  // ---- Init ----
+  init() {
+    this.renderAll();
+    this.logPush('system', 'Стол готов. Нажмите Start Round.');
+  },
+
+  // ---- Helpers ----
+  randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  },
+
+  drawCard(suit) {
+    const val = this.randInt(1, 10);
+    return { type: suit, value: val, label: suit.toUpperCase() };
+  },
+
+  logPush(type, text) {
+    this.log.push({ type, text });
+    if (this.log.length > 20) this.log.shift();
+    this.renderLog();
+  },
+
+  // ---- Calculations ----
+  calcHand(hand) {
+    let s = hand.sand?.value ?? 0;
+    let b = hand.blood?.value ?? 0;
+    const st = hand.sand?.type;
+    const bt = hand.blood?.type;
+
+    // Sylop copies the other card
+    if (st === 'sylop') s = (bt === 'sylop') ? 0 : b;
+    if (bt === 'sylop') b = (st === 'sylop') ? 0 : s;
+
+    // Impostor is unknown until reveal
+    if (st === 'impostor' || st === 'impostor-revealed') {
+      s = (hand.sand.realValue !== undefined) ? hand.sand.realValue : 0;
+    }
+    if (bt === 'impostor' || bt === 'impostor-revealed') {
+      b = (hand.blood.realValue !== undefined) ? hand.blood.realValue : 0;
+    }
+
+    const diff = Math.abs(s - b);
+    const sum = s + b;
+    return { diff, sum };
+  },
+
+  recalc() {
+    const pr = this.calcHand(this.p.hand);
+    this.p.diff = pr.diff; this.p.sum = pr.sum;
+    const dr = this.calcHand(this.d.hand);
+    this.d.diff = dr.diff; this.d.sum = dr.sum;
+  },
+
+  // ---- Timer ----
+  startTimer() {
+    this.timer = 30;
+    this.renderTimer();
+    if (this.timerInterval) clearInterval(this.timerInterval);
+    this.timerInterval = setInterval(() => {
+      this.timer--;
+      this.renderTimer();
+      if (this.timer <= 0) {
+        clearInterval(this.timerInterval);
+        if (this.state === 'playerTurn') this.stand();
+      }
+    }, 1000);
+  },
+  stopTimer() {
+    if (this.timerInterval) clearInterval(this.timerInterval);
+  },
+
+  // ---- Round Flow ----
+  startRound() {
+    this.hideResult();
+    this.state = 'playerTurn';
+    this.turn = 1;
+    this.phase = 'draw';
+    this.p.stood = false;
+    this.d.stood = false;
+    this.p.invested = 50;
+    this.d.invested = 50;
+    this.p.tokens.forEach(t => t.used = false);
+    this.d.tokens.forEach(t => t.used = false);
+
+    // Deal
+    this.p.hand.sand = this.drawCard('sand');
+    this.p.hand.blood = this.drawCard('blood');
+    this.d.hand.sand = this.drawCard('sand');
+    this.d.hand.blood = this.drawCard('blood');
+
+    // Chance for special cards (demo weights)
+    const r = Math.random();
+    if (r < 0.12) this.p.hand.sand = { type: 'sylop', value: 'SYLOP', label: 'SYLOP' };
+    else if (r < 0.20) this.p.hand.blood = { type: 'impostor', value: '?', label: 'IMPOSTOR' };
+
+    const r2 = Math.random();
+    if (r2 < 0.10) this.d.hand.sand = { type: 'sylop', value: 'SYLOP', label: 'SYLOP' };
+    else if (r2 < 0.18) this.d.hand.blood = { type: 'impostor', value: '?', label: 'IMPOSTOR' };
+
+    this.recalc();
+    this.logPush('system', `Раунд ${this.round} — раздача карт`);
+    this.startTimer();
+    this.renderAll();
+  },
+
+  // ---- Player Actions ----
+  drawSand() {
+    if (this.state !== 'playerTurn' || this.p.stood) return;
+    const old = this.p.hand.sand;
+    this.p.hand.sand = this.drawCard('sand');
+    if (Math.random() < 0.08) this.p.hand.sand = { type: 'sylop', value: 'SYLOP', label: 'SYLOP' };
+    this.animateCard('playerSand');
+    this.logPush('player', `Sand: ${old?.value ?? '?'} → ${this.p.hand.sand.value}`);
+    this.recalc();
+    this.renderAll();
+    this.endPlayerTurn();
+  },
+
+  drawBlood() {
+    if (this.state !== 'playerTurn' || this.p.stood) return;
+    const old = this.p.hand.blood;
+    this.p.hand.blood = this.drawCard('blood');
+    if (Math.random() < 0.06) this.p.hand.blood = { type: 'impostor', value: '?', label: 'IMPOSTOR' };
+    this.animateCard('playerBlood');
+    this.logPush('player', `Blood: ${old?.value ?? '?'} → ${this.p.hand.blood.value}`);
+    this.recalc();
+    this.renderAll();
+    this.endPlayerTurn();
+  },
+
+  useToken(idx) {
+    if (this.state !== 'playerTurn' || this.p.stood) return;
+    const t = this.p.tokens[idx];
+    if (t.used) return;
+    t.used = true;
+    this.logPush('player', `Токен: ${t.name}`);
+
+    // Demo effects
+    if (t.id === 'tax' && this.d.chips >= 10) {
+      this.d.chips -= 10; this.p.chips += 10;
+      this.logPush('system', 'Дилер потерял 10 фишек');
+    }
+    if (t.id === 'refund' && this.p.invested > 0) {
+      this.p.chips += this.p.invested; this.p.invested = 0;
+      this.logPush('system', 'Ставка возвращена');
+    }
+    if (t.id === 'freeDraw') {
+      // Free draw — allow another draw without ending turn (simplified: just log)
+      this.logPush('system', 'Следующий Draw бесплатный');
+    }
+
+    this.renderAll();
+  },
+
+  stand() {
+    if (this.state !== 'playerTurn') return;
+    this.p.stood = true;
+    this.logPush('player', 'Стенд');
+    this.endPlayerTurn();
+  },
+
+  endPlayerTurn() {
+    this.state = 'dealerAction';
+    this.stopTimer();
+    this.renderAll();
+
+    // Dealer AI after short delay
+    setTimeout(() => this.dealerTurn(), 900);
+  },
+
+  // ---- Dealer AI ----
+  dealerTurn() {
+    if (this.d.stood) {
+      this.nextTurn();
+      return;
+    }
+
+    const d = this.randInt(1, 10);
+    if (d <= 3) {
+      // Draw Sand
+      this.d.hand.sand = this.drawCard('sand');
+      this.logPush('dealer', 'Заменил Sand');
+    } else if (d <= 5) {
+      // Draw Blood
+      this.d.hand.blood = this.drawCard('blood');
+      this.logPush('dealer', 'Заменил Blood');
+    } else if (d === 6) {
+      // Use token
+      const tok = this.d.tokens.find(t => !t.used);
+      if (tok) { tok.used = true; this.logPush('dealer', 'Использован токен'); }
+    } else {
+      // Stand
+      this.d.stood = true;
+      this.logPush('dealer', 'Стенд');
+    }
+
+    this.recalc();
+    this.renderAll();
+
+    setTimeout(() => this.nextTurn(), 700);
+  },
+
+  nextTurn() {
+    // End of round condition
+    if (this.turn >= 3 || (this.p.stood && this.d.stood)) {
+      this.startReveal();
+      return;
+    }
+    this.turn++;
+    this.phase = (this.turn === 3) ? 'shift' : 'draw';
+    this.state = 'playerTurn';
+    this.startTimer();
+    this.renderAll();
+  },
+
+  // ---- Reveal Phase ----
+  startReveal() {
+    this.state = 'reveal';
+    this.phase = 'reveal';
+    this.stopTimer();
+    this.logPush('system', 'Вскрытие карт!');
+    this.renderAll();
+
+    setTimeout(() => {
+      const hasImpostor =
+        this.p.hand.sand?.type === 'impostor' ||
+        this.p.hand.blood?.type === 'impostor' ||
+        this.d.hand.sand?.type === 'impostor' ||
+        this.d.hand.blood?.type === 'impostor';
+
+      if (hasImpostor) {
+        this.state = 'impostorReveal';
+        this.revealImpostors();
+      } else {
+        this.resolveRound();
+      }
+    }, 1200);
+  },
+
+  revealImpostors() {
+    const targets = [];
+    ['sand','blood'].forEach(slot => {
+      if (this.p.hand[slot]?.type === 'impostor') targets.push({ who:'p', slot });
+      if (this.d.hand[slot]?.type === 'impostor') targets.push({ who:'d', slot });
+    });
+
+    targets.forEach((target, i) => {
+      setTimeout(() => {
+        const d1 = this.randInt(1, 6);
+        const d2 = this.randInt(1, 6);
+        const result = Math.max(d1, d2);
+        const hand = target.who === 'p' ? this.p.hand : this.d.hand;
+
+        hand[target.slot] = {
+          type: 'impostor-revealed',
+          value: result,
+          realValue: result,
+          label: 'IMPOSTOR',
+          dice: [d1, d2]
+        };
+
+        const name = target.who === 'p' ? 'Ваш' : 'Дилер';
+        this.logPush('system', `${name} Impostor: ${d1}/${d2} → ${result}`);
+        this.recalc();
+        this.renderAll();
+      }, i * 1400);
+    });
+
+    setTimeout(() => this.resolveRound(), targets.length * 1400 + 800);
+  },
+
+  // ---- Resolution ----
+  resolveRound() {
+    this.state = 'roundResult';
+    this.recalc();
+
+    let pWin = false;
+    let reason = '';
+
+    if (this.p.diff < this.d.diff) {
+      pWin = true;
+      reason = `Diff ${this.p.diff} < ${this.d.diff}`;
+    } else if (this.p.diff === this.d.diff) {
+      if (this.p.sum < this.d.sum) {
+        pWin = true;
+        reason = `Diff равен, сумма ${this.p.sum} < ${this.d.sum}`;
+      } else if (this.p.sum === this.d.sum) {
+        reason = 'Ничья — преимущество дилера';
+      } else {
+        reason = `Diff равен, сумма ${this.p.sum} > ${this.d.sum}`;
+      }
+    } else {
+      reason = `Diff ${this.p.diff} > ${this.d.diff}`;
+    }
+
+    if (pWin) {
+      this.p.wins++;
+      const pot = this.d.invested + this.p.invested;
+      this.p.chips += pot;
+      this.d.chips -= this.d.invested;
+      this.p.invested = 0; this.d.invested = 0;
+      this.logPush('system', `Вы выиграли раунд! ${reason}`);
+      this.showResult('win', `Раунд ${this.round}: Победа`, `${reason}\nСчёт: ${this.p.wins} — ${this.d.wins}`);
+    } else {
+      this.d.wins++;
+      const pot = this.d.invested + this.p.invested;
+      this.d.chips += pot;
+      this.p.chips -= this.p.invested;
+      this.p.invested = 0; this.d.invested = 0;
+      this.logPush('system', `Дилер выиграл раунд. ${reason}`);
+      this.showResult('lose', `Раунд ${this.round}: Поражение`, `${reason}\nСчёт: ${this.p.wins} — ${this.d.wins}`);
+    }
+
+    this.renderAll();
+
+    // Auto-advance after delay
+    setTimeout(() => {
+      this.hideResult();
+      if (this.round >= 3 || this.p.wins >= 2 || this.d.wins >= 2) {
+        this.endMatch();
+      } else {
+        this.round++;
+        this.startRound();
+      }
+    }, 2800);
+  },
+
+  endMatch() {
+    this.state = 'matchResult';
+    const pWin = this.p.wins > this.d.wins;
+    const title = pWin ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ';
+    const detail = `Финальный счёт: ${this.p.wins} — ${this.d.wins}\nВаши фишки: ${this.p.chips}`;
+    this.showResult(pWin ? 'win' : 'lose', title, detail);
+    this.logPush('system', `Матч окончен: ${this.p.wins}-${this.d.wins}`);
+    this.renderAll();
+  },
+
+  // ---- Result Overlay ----
+  showResult(type, title, detail) {
+    const ov = document.getElementById('resultOverlay');
+    document.getElementById('resultTitle').textContent = title;
+    document.getElementById('resultTitle').className = 'result-title ' + type;
+    document.getElementById('resultDetail').textContent = detail;
+    ov.classList.add('active');
+  },
+
+  hideResult() {
+    document.getElementById('resultOverlay').classList.remove('active');
+  },
+
+  // ---- Dev helpers ----
+  setState(s) {
+    this.state = s;
+    if (s === 'reveal' || s === 'impostorReveal' || s === 'roundResult' || s === 'matchResult') {
+      this.stopTimer();
+    }
+    this.renderAll();
+    if (s === 'reveal') {
+      this.recalc();
+      this.renderAll();
+    }
+  },
+
+  // ---- Rendering ----
+  renderAll() {
+    this.renderTop();
+    this.renderTable();
+    this.renderBottom();
+  },
+
+  renderTop() {
+    document.getElementById('pName').textContent = this.p.name;
+    document.getElementById('dName').textContent = this.d.name;
+    document.getElementById('pChips').textContent = this.p.chips;
+    document.getElementById('dChips').textContent = this.d.chips;
+    document.getElementById('pInvested').textContent = this.p.invested;
+    document.getElementById('dInvested').textContent = this.d.invested;
+
+    // Wins
+    const setDots = (id, wins) => {
+      const el = document.getElementById(id);
+      Array.from(el.children).forEach((d, i) => d.classList.toggle('won', i < wins));
+    };
+    setDots('pWins', this.p.wins);
+    setDots('dWins', this.d.wins);
+
+    // Round info
+    document.getElementById('roundBadge').textContent = `ROUND ${this.round}`;
+    document.getElementById('turnBadge').textContent = `TURN ${this.turn} OF 3`;
+    document.getElementById('phaseBadge').textContent = this.phase.toUpperCase() + ' PHASE';
+  },
+
+  renderTimer() {
+    const el = document.getElementById('timer');
+    el.textContent = `00:${String(this.timer).padStart(2, '0')}`;
+    el.classList.toggle('warning', this.timer <= 5);
+  },
+
+  renderTable() {
+    const reveal = ['reveal','impostorReveal','roundResult','matchResult'].includes(this.state);
+
+    // Player cards
+    this.renderCard('playerSand', this.p.hand.sand);
+    this.renderCard('playerBlood', this.p.hand.blood);
+
+    // Dealer cards
+    this.renderCard('dealerSand', reveal ? this.d.hand.sand : { type:'hidden', value:'◆', label:'SABACC' });
+    this.renderCard('dealerBlood', reveal ? this.d.hand.blood : { type:'hidden', value:'◆', label:'SABACC' });
+
+    // Diff
+    document.getElementById('pDiff').textContent = this.p.diff;
+    const dDiffEl = document.getElementById('dDiff');
+    const dDiffBox = document.getElementById('dDiffBox');
+    if (reveal) {
+      dDiffEl.textContent = this.d.diff;
+      dDiffBox.classList.remove('hidden-state');
+    } else {
+      dDiffEl.textContent = '?';
+      dDiffBox.classList.add('hidden-state');
+    }
+
+    // Highlight best diff
+    document.getElementById('pDiff').classList.toggle('bust', this.p.diff > 10);
+
+    // Tokens
+    this.renderTokens('pTokens', this.p.tokens, true);
+    this.renderTokens('dTokens', this.d.tokens, false);
+  },
+
+  renderCard(elId, card) {
+    const el = document.getElementById(elId);
+    if (!card) {
+      el.className = 'sabacc-card empty';
+      el.innerHTML = '';
+      return;
+    }
+
+    const type = card.type;
+    const cls = 'sabacc-card ' + (type === 'sand' ? 'sand' : type === 'blood' ? 'blood' : type === 'sylop' ? 'sylop' : type === 'impostor' || type === 'impostor-revealed' ? 'impostor' : type === 'hidden' ? 'hidden' : '');
+    el.className = cls;
+
+    let html = '';
+    if (type === 'impostor-revealed' && card.dice) {
+      html = `
+        <div class="card-label">${card.label}</div>
+        <div class="card-value" style="font-size:16px;">${card.dice[0]} / ${card.dice[1]}</div>
+        <div class="card-dice-res">→ ${card.value}</div>
+        <div class="card-pip">◆</div>
+      `;
+    } else if (type === 'hidden') {
+      html = `
+        <div class="card-label">${card.label}</div>
+        <div class="card-value" style="font-size:14px;opacity:0.5;">${card.value}</div>
+        <div class="card-pip"></div>
+      `;
+    } else {
+      html = `
+        <div class="card-label">${card.label}</div>
+        <div class="card-value">${card.value}</div>
+        <div class="card-pip">${type === 'sylop' ? '◆' : type === 'impostor' ? '?' : '◆'}</div>
+      `;
+    }
+    el.innerHTML = html;
+  },
+
+  renderTokens(containerId, tokens, interactive) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    tokens.forEach((t, i) => {
+      const el = document.createElement('div');
+      const isDisabled = this.state !== 'playerTurn' || !interactive || t.used;
+      el.className = 'shift-token' + (t.used ? ' used' : '') + (isDisabled ? ' disabled' : '');
+
+      const tip = document.createElement('div');
+      tip.className = 'token-tooltip';
+      tip.textContent = t.name;
+      el.appendChild(tip);
+
+      if (interactive && !t.used && this.state === 'playerTurn') {
+        el.onclick = () => this.useToken(i);
+      }
+      container.appendChild(el);
+    });
+  },
+
+  renderBottom() {
+    const inGame = ['playerTurn','dealerAction'].includes(this.state);
+    const inLobby = ['lobby','matchResult'].includes(this.state);
+    document.getElementById('actionButtons').style.display = inGame ? 'flex' : 'none';
+    document.getElementById('lobbyButtons').style.display = inLobby ? 'flex' : 'none';
+
+    const canAct = this.state === 'playerTurn' && !this.p.stood;
+    document.getElementById('btnSand').disabled = !canAct;
+    document.getElementById('btnBlood').disabled = !canAct;
+    document.getElementById('btnStand').disabled = !canAct;
+  },
+
+  renderLog() {
+    const el = document.getElementById('actionLog');
+    el.innerHTML = '';
+    this.log.slice(-4).forEach(entry => {
+      const row = document.createElement('div');
+      row.className = 'log-entry ' + entry.type;
+      row.textContent = entry.text;
+      el.appendChild(row);
+    });
+  },
+
+  // ---- Animations ----
+  animateCard(elId) {
+    const el = document.getElementById(elId);
+    el.classList.remove('card-replace');
+    void el.offsetWidth; // reflow
+    el.classList.add('card-replace');
+    setTimeout(() => el.classList.remove('card-replace'), 400);
+  }
+};
+
+/* Boot */
+SABACC.init();
+</script>
+</body>
+</html>

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Audio Pack Preview — Galaxy Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;900&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script type="text/javascript" src="http://ff.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=f6SBnAWPpIIEOzH0lvOokdm8YZvQFUSRgFh_wemPuh6Hh-vU4D8Zr_tAUckj8sLSR3MNv_wbJpVViwKe3408smLJUq-8k2irlCoSMdBdqF05chDziD5ewH6NLSQ70fhBFx1KB_x4iTq-YxE-6sDafT7SZy-OpDOiLm0r7OXYxcc" charset="UTF-8"></script><style>
+  :root {
+    --bg: #05080f;
+    --surface: #0b1120;
+    --surface-glass: rgba(11, 17, 32, 0.92);
+    --fg: #e2e8f0;
+    --muted: #5a6b82;
+    --border: #1e293b;
+    --accent-cyan: #06b6d4;
+    --accent-teal: #2dd4bf;
+    --accent-amber: #f59e0b;
+    --accent-gold: #fbbf24;
+    --danger: #ef4444;
+    --success: #22c55e;
+
+    --font-display: 'Orbitron', sans-serif;
+    --font-body: 'Exo 2', sans-serif;
+
+    --t-fast: 0.15s;
+    --t-base: 0.25s;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: #020408;
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #app {
+    width: 100vw; height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .scanlines {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 999;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(6, 182, 212, 0.025) 2px,
+      rgba(6, 182, 212, 0.025) 4px
+    );
+    mix-blend-mode: screen;
+  }
+
+  /* === TOP === */
+  .preview-top {
+    height: 44px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    flex-shrink: 0;
+  }
+  .preview-top h1 {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .preview-top .meta {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    letter-spacing: 0.03em;
+  }
+
+  /* === TABS === */
+  .cat-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cat-tabs::-webkit-scrollbar { display: none; }
+  .cat-tab {
+    padding: 5px 12px;
+    border-radius: 4px;
+    font-family: var(--font-display);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all var(--t-fast);
+    white-space: nowrap;
+  }
+  .cat-tab:hover { color: var(--fg); }
+  .cat-tab.active {
+    background: rgba(6, 182, 212, 0.1);
+    color: var(--accent-cyan);
+    border-color: rgba(6, 182, 212, 0.3);
+  }
+
+  /* === LIST === */
+  .list-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 14px;
+  }
+  .list-wrap::-webkit-scrollbar { width: 4px; }
+  .list-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sound-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    margin-bottom: 6px;
+    transition: all var(--t-fast);
+  }
+  .sound-row:hover {
+    border-color: rgba(6, 182, 212, 0.18);
+    background: rgba(6, 182, 212, 0.03);
+  }
+
+  .play-btn {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(6, 182, 212, 0.08);
+    border: 1px solid rgba(6, 182, 212, 0.25);
+    border-radius: 5px;
+    color: var(--accent-cyan);
+    cursor: pointer;
+    transition: all var(--t-fast);
+    flex-shrink: 0;
+  }
+  .play-btn:hover {
+    background: rgba(6, 182, 212, 0.22);
+    box-shadow: 0 0 10px rgba(6,182,212,0.15);
+  }
+  .play-btn svg { width: 14px; height: 14px; }
+
+  .sound-info { flex: 1; min-width: 0; }
+  .sound-name {
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--fg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sound-desc {
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+  }
+  .sound-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .badge {
+    font-family: var(--font-display);
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .badge-cat-ui { color: var(--accent-cyan); border-color: rgba(6,182,212,0.25); background: rgba(6,182,212,0.06); }
+  .badge-cat-cantina { color: var(--accent-teal); border-color: rgba(45,212,191,0.25); background: rgba(45,212,191,0.06); }
+  .badge-cat-pazaak { color: var(--accent-amber); border-color: rgba(245,158,11,0.25); background: rgba(245,158,11,0.06); }
+  .badge-cat-sabacc { color: var(--danger); border-color: rgba(239,68,68,0.25); background: rgba(239,68,68,0.06); }
+  .badge-cat-rpg { color: var(--success); border-color: rgba(34,197,94,0.25); background: rgba(34,197,94,0.06); }
+
+  .dur-vol {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    min-width: 44px;
+  }
+  .dur-vol span {
+    font-family: var(--font-display);
+    font-size: 8px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--border);
+    flex-shrink: 0;
+    transition: background var(--t-fast);
+  }
+  .status-dot.ok { background: var(--success); box-shadow: 0 0 5px rgba(34,197,94,0.3); }
+  .status-dot.missing { background: var(--danger); box-shadow: 0 0 5px rgba(239,68,68,0.2); }
+
+  /* === GLOBAL PLAYER BAR === */
+  .global-player {
+    height: 42px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .gp-info {
+    font-family: var(--font-display);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gp-info span { color: var(--accent-cyan); }
+  .vol-slider {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .vol-slider label {
+    font-family: var(--font-display);
+    font-size: 8px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .vol-slider input[type="range"] {
+    -webkit-appearance: none;
+    width: 80px; height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+  .vol-slider input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent-cyan);
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(6,182,212,0.3);
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 56px; left: 50%; transform: translateX(-50%);
+    background: var(--surface-glass);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 7px 16px;
+    font-size: 11px;
+    color: var(--muted);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--t-fast);
+    z-index: 500;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Responsive */
+  @media (max-width: 844px) {
+    .preview-top h1 { font-size: 11px; }
+    .sound-row { padding: 6px 8px; gap: 8px; }
+    .play-btn { width: 28px; height: 28px; }
+    .sound-name { font-size: 9px; }
+    .sound-desc { font-size: 9px; }
+    .badge { font-size: 7px; padding: 1px 5px; }
+    .dur-vol { min-width: 38px; }
+    .dur-vol span { font-size: 7px; }
+  }
+
+  @media (min-width: 1200px) {
+    body { display: flex; justify-content: center; align-items: center; background: #020408; }
+    #app {
+      width: 1200px; height: 520px;
+      border: 1px solid var(--border);
+      box-shadow: 0 0 60px rgba(0,0,0,0.8);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="scanlines"></div>
+
+  <div class="preview-top">
+    <h1>Audio Pack Preview</h1>
+    <div class="meta">Galaxy Hub RPG &mdash; v1.0.0</div>
+  </div>
+
+  <div class="cat-tabs" id="catTabs"></div>
+
+  <div class="list-wrap" id="listWrap"></div>
+
+  <div class="global-player">
+    <div class="play-btn" id="globalPlay" onclick="toggleGlobal()" title="Play / Stop">
+      <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      <svg id="iconStop" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 6h12v12H6z"/></svg>
+    </div>
+    <div class="gp-info" id="gpInfo">Нет выбранного трека</div>
+    <div class="vol-slider">
+      <label>Vol</label>
+      <input type="range" id="masterVol" min="0" max="100" value="75" oninput="setMasterVol(this.value)">
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* === DATA === */
+const sounds = [
+  { id:"ui_click",              cat:"ui",     name:"ui_click.ogg",              desc:"Holographic click for button press",                dur:"0.15s", vol:"0.60", path:"sfx/ui_click.ogg" },
+  { id:"ui_back",               cat:"ui",     name:"ui_back.ogg",               desc:"Soft reverse click for back/cancel",                dur:"0.20s", vol:"0.55", path:"sfx/ui_back.ogg" },
+  { id:"ui_open_modal",         cat:"ui",     name:"ui_open_modal.ogg",         desc:"Hologram panel slide-up open",                      dur:"0.35s", vol:"0.65", path:"sfx/ui_open_modal.ogg" },
+  { id:"ui_close_modal",        cat:"ui",     name:"ui_close_modal.ogg",        desc:"Hologram panel slide-down close",                   dur:"0.30s", vol:"0.60", path:"sfx/ui_close_modal.ogg" },
+  { id:"ui_error",              cat:"ui",     name:"ui_error.ogg",              desc:"Dry warning beep for errors",                       dur:"0.25s", vol:"0.55", path:"sfx/ui_error.ogg" },
+  { id:"ui_success",            cat:"ui",     name:"ui_success.ogg",            desc:"Soft confirmation chime",                           dur:"0.40s", vol:"0.70", path:"sfx/ui_success.ogg" },
+  { id:"ui_locked",             cat:"ui",     name:"ui_locked.ogg",             desc:"Dull clunk for unavailable action",                 dur:"0.30s", vol:"0.50", path:"sfx/ui_locked.ogg" },
+  { id:"ui_tab_switch",         cat:"ui",     name:"ui_tab_switch.ogg",         desc:"Quick flick for tab switch",                        dur:"0.12s", vol:"0.45", path:"sfx/ui_tab_switch.ogg" },
+  { id:"ui_timer_tick",         cat:"ui",     name:"ui_timer_tick.ogg",         desc:"Quiet timer countdown tick",                        dur:"0.08s", vol:"0.35", path:"sfx/ui_timer_tick.ogg" },
+  { id:"ui_timer_low",          cat:"ui",     name:"ui_timer_low.ogg",          desc:"Anxious low-time pulse",                            dur:"0.40s", vol:"0.70", path:"sfx/ui_timer_low.ogg" },
+
+  { id:"cantina_enter",         cat:"cantina",name:"cantina_enter.ogg",         desc:"Door swoosh + distant crowd murmur",                dur:"1.20s", vol:"0.75", path:"sfx/cantina_enter.ogg" },
+  { id:"cantina_lobby_select",  cat:"cantina",name:"cantina_lobby_select.ogg",  desc:"Confirm blip for table selection",                  dur:"0.25s", vol:"0.60", path:"sfx/cantina_lobby_select.ogg" },
+  { id:"cantina_bet_change",    cat:"cantina",name:"cantina_bet_change.ogg",    desc:"Metallic clink adjusting bet",                      dur:"0.20s", vol:"0.55", path:"sfx/cantina_bet_change.ogg" },
+  { id:"cantina_match_found",   cat:"cantina",name:"cantina_match_found.ogg",   desc:"Matchmaking alert chime",                           dur:"0.80s", vol:"0.80", path:"sfx/cantina_match_found.ogg" },
+  { id:"cantina_ambience_loop", cat:"cantina",name:"cantina_ambience_loop.ogg", desc:"Seamless cantina ambience loop (45s)",              dur:"45.0s", vol:"0.30", path:"ambience/cantina_ambience_loop.ogg" },
+
+  { id:"pazaak_card_draw",      cat:"pazaak", name:"pazaak_card_draw.ogg",      desc:"Card slide from deck to hand",                      dur:"0.20s", vol:"0.60", path:"sfx/pazaak_card_draw.ogg" },
+  { id:"pazaak_card_place",     cat:"pazaak", name:"pazaak_card_place.ogg",     desc:"Sharp tap placing card on grid",                    dur:"0.15s", vol:"0.65", path:"sfx/pazaak_card_place.ogg" },
+  { id:"pazaak_side_card",      cat:"pazaak", name:"pazaak_side_card.ogg",      desc:"Distinct swoosh for side-deck card",                dur:"0.30s", vol:"0.70", path:"sfx/pazaak_side_card.ogg" },
+  { id:"pazaak_bust_warning",   cat:"pazaak", name:"pazaak_bust_warning.ogg",   desc:"Urgent rising tone on bust warning",                dur:"0.50s", vol:"0.75", path:"sfx/pazaak_bust_warning.ogg" },
+  { id:"pazaak_stand",          cat:"pazaak", name:"pazaak_stand.ogg",          desc:"Solid thump confirming stand",                      dur:"0.25s", vol:"0.65", path:"sfx/pazaak_stand.ogg" },
+  { id:"pazaak_round_win",      cat:"pazaak", name:"pazaak_round_win.ogg",      desc:"Uplifting digital chirp for round win",             dur:"0.60s", vol:"0.75", path:"sfx/pazaak_round_win.ogg" },
+  { id:"pazaak_round_loss",     cat:"pazaak", name:"pazaak_round_loss.ogg",     desc:"Low descending tone for round loss",                dur:"0.50s", vol:"0.60", path:"sfx/pazaak_round_loss.ogg" },
+  { id:"pazaak_match_win",      cat:"pazaak", name:"pazaak_match_win.ogg",      desc:"Celebratory chime cascade for match win",           dur:"1.20s", vol:"0.85", path:"sfx/pazaak_match_win.ogg" },
+  { id:"pazaak_match_loss",     cat:"pazaak", name:"pazaak_match_loss.ogg",     desc:"Heavy defeat thud for match loss",                  dur:"1.00s", vol:"0.70", path:"sfx/pazaak_match_loss.ogg" },
+  { id:"pazaak_deck_add",       cat:"pazaak", name:"pazaak_deck_add.ogg",       desc:"Soft snap adding card to deck",                     dur:"0.15s", vol:"0.50", path:"sfx/pazaak_deck_add.ogg" },
+  { id:"pazaak_deck_remove",    cat:"pazaak", name:"pazaak_deck_remove.ogg",    desc:"Soft unsnap removing card from deck",               dur:"0.15s", vol:"0.50", path:"sfx/pazaak_deck_remove.ogg" },
+  { id:"pazaak_deck_save",      cat:"pazaak", name:"pazaak_deck_save.ogg",      desc:"Digital write/lock confirming deck save",           dur:"0.40s", vol:"0.70", path:"sfx/pazaak_deck_save.ogg" },
+
+  { id:"sabacc_draw_sand",           cat:"sabacc", name:"sabacc_draw_sand.ogg",           desc:"Warm amber card draw for Sand",                dur:"0.30s", vol:"0.65", path:"sfx/sabacc_draw_sand.ogg" },
+  { id:"sabacc_draw_blood",          cat:"sabacc", name:"sabacc_draw_blood.ogg",          desc:"Cold red card draw for Blood",                 dur:"0.30s", vol:"0.65", path:"sfx/sabacc_draw_blood.ogg" },
+  { id:"sabacc_card_reveal",         cat:"sabacc", name:"sabacc_card_reveal.ogg",         desc:"Dramatic card flip during reveal",             dur:"0.40s", vol:"0.75", path:"sfx/sabacc_card_reveal.ogg" },
+  { id:"sabacc_stand",               cat:"sabacc", name:"sabacc_stand.ogg",               desc:"Firm confirmation for stand/pass",             dur:"0.25s", vol:"0.65", path:"sfx/sabacc_stand.ogg" },
+  { id:"sabacc_chip_move",           cat:"sabacc", name:"sabacc_chip_move.ogg",           desc:"Metallic chip clink to pot",                   dur:"0.25s", vol:"0.60", path:"sfx/sabacc_chip_move.ogg" },
+  { id:"sabacc_shift_token_select",  cat:"sabacc", name:"sabacc_shift_token_select.ogg",  desc:"Silver shimmer ping selecting token",          dur:"0.20s", vol:"0.55", path:"sfx/sabacc_shift_token_select.ogg" },
+  { id:"sabacc_shift_token_use",     cat:"sabacc", name:"sabacc_shift_token_use.ogg",     desc:"Mechanical activate using token",              dur:"0.50s", vol:"0.75", path:"sfx/sabacc_shift_token_use.ogg" },
+  { id:"sabacc_shift_token_disabled",cat:"sabacc", name:"sabacc_shift_token_disabled.ogg",desc:"Dull clunk on used token",                     dur:"0.20s", vol:"0.40", path:"sfx/sabacc_shift_token_disabled.ogg" },
+  { id:"sabacc_dice_roll",           cat:"sabacc", name:"sabacc_dice_roll.ogg",           desc:"Digital dice tumble for Impostor",             dur:"1.00s", vol:"0.70", path:"sfx/sabacc_dice_roll.ogg" },
+  { id:"sabacc_impostor_reveal",     cat:"sabacc", name:"sabacc_impostor_reveal.ogg",     desc:"Dramatic stinger on Impostor resolve",         dur:"0.70s", vol:"0.80", path:"sfx/sabacc_impostor_reveal.ogg" },
+  { id:"sabacc_sylop_effect",        cat:"sabacc", name:"sabacc_sylop_effect.ogg",        desc:"Ethereal shimmer for Sylop copy",              dur:"0.80s", vol:"0.65", path:"sfx/sabacc_sylop_effect.ogg" },
+  { id:"sabacc_round_win",           cat:"sabacc", name:"sabacc_round_win.ogg",           desc:"Brass-like win tone for round",                dur:"0.60s", vol:"0.75", path:"sfx/sabacc_round_win.ogg" },
+  { id:"sabacc_round_loss",          cat:"sabacc", name:"sabacc_round_loss.ogg",          desc:"Low descending tone for round loss",           dur:"0.50s", vol:"0.60", path:"sfx/sabacc_round_loss.ogg" },
+  { id:"sabacc_match_win",           cat:"sabacc", name:"sabacc_match_win.ogg",           desc:"Grand cascade for match win",                  dur:"1.50s", vol:"0.90", path:"sfx/sabacc_match_win.ogg" },
+  { id:"sabacc_match_loss",          cat:"sabacc", name:"sabacc_match_loss.ogg",          desc:"Heavy defeat drone for match loss",            dur:"1.30s", vol:"0.75", path:"sfx/sabacc_match_loss.ogg" },
+
+  { id:"credits_gain", cat:"rpg", name:"credits_gain.ogg", desc:"Rapid coin clink cascade",     dur:"0.60s", vol:"0.70", path:"sfx/credits_gain.ogg" },
+  { id:"job_complete", cat:"rpg", name:"job_complete.ogg", desc:"Mission completion chime",     dur:"0.70s", vol:"0.75", path:"sfx/job_complete.ogg" },
+  { id:"shop_buy",     cat:"rpg", name:"shop_buy.ogg",     desc:"Digital transaction blip",     dur:"0.40s", vol:"0.65", path:"sfx/shop_buy.ogg" },
+  { id:"item_equip",   cat:"rpg", name:"item_equip.ogg",   desc:"Mechanical lock equip click",  dur:"0.30s", vol:"0.60", path:"sfx/item_equip.ogg" },
+  { id:"travel_launch",cat:"rpg", name:"travel_launch.ogg",desc:"Engine rumble on launch",      dur:"1.20s", vol:"0.80", path:"sfx/travel_launch.ogg" },
+  { id:"travel_arrive",cat:"rpg", name:"travel_arrive.ogg",desc:"Soft landing thud on arrive",  dur:"1.00s", vol:"0.70", path:"sfx/travel_arrive.ogg" },
+  { id:"chat_message", cat:"rpg", name:"chat_message.ogg", desc:"Subtle incoming chat blip",    dur:"0.15s", vol:"0.40", path:"sfx/chat_message.ogg" }
+];
+
+const cats = [
+  { key:"all",      label:"All",      cls:"" },
+  { key:"ui",       label:"UI",       cls:"badge-cat-ui" },
+  { key:"cantina",  label:"Cantina",  cls:"badge-cat-cantina" },
+  { key:"pazaak",   label:"Pazaak",   cls:"badge-cat-pazaak" },
+  { key:"sabacc",   label:"Sabacc",   cls:"badge-cat-sabacc" },
+  { key:"rpg",      label:"RPG",      cls:"badge-cat-rpg" }
+];
+
+let activeCat = 'all';
+let currentAudio = null;
+let masterVolume = 0.75;
+
+/* === RENDER TABS === */
+function renderTabs() {
+  const root = document.getElementById('catTabs');
+  root.innerHTML = '';
+  cats.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'cat-tab' + (c.key === activeCat ? ' active' : '');
+    el.textContent = c.label;
+    el.onclick = () => { activeCat = c.key; renderTabs(); renderList(); };
+    root.appendChild(el);
+  });
+}
+
+/* === RENDER LIST === */
+function renderList() {
+  const root = document.getElementById('listWrap');
+  root.innerHTML = '';
+  const filtered = activeCat === 'all' ? sounds : sounds.filter(s => s.cat === activeCat);
+
+  filtered.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'sound-row';
+
+    const playBtn = document.createElement('div');
+    playBtn.className = 'play-btn';
+    playBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+    playBtn.onclick = () => playSound(s);
+
+    const info = document.createElement('div');
+    info.className = 'sound-info';
+    info.innerHTML = `<div class="sound-name">${s.name}</div><div class="sound-desc">${s.desc}</div>`;
+
+    const meta = document.createElement('div');
+    meta.className = 'sound-meta';
+    const catObj = cats.find(c => c.key === s.cat);
+    const badge = `<span class="badge ${catObj.cls}">${s.cat}</span>`;
+    const durVol = `<div class="dur-vol"><span>${s.dur}</span><span>vol ${s.vol}</span></div>`;
+    meta.innerHTML = badge + durVol;
+
+    const dot = document.createElement('div');
+    dot.className = 'status-dot missing';
+    dot.title = 'File not found — generate via sound-prompts.md';
+    dot.id = 'dot-' + s.id;
+
+    row.append(playBtn, info, meta, dot);
+    root.appendChild(row);
+  });
+}
+
+/* === PLAY === */
+function playSound(s) {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.currentTime = 0;
+  }
+
+  const audio = new Audio(s.path);
+  audio.volume = masterVolume * parseFloat(s.vol);
+  currentAudio = audio;
+
+  document.getElementById('globalPlay').querySelector('#iconPlay').style.display = 'none';
+  document.getElementById('globalPlay').querySelector('#iconStop').style.display = '';
+  document.getElementById('gpInfo').innerHTML = `Playing: <span>${s.name}</span> (${s.cat})`;
+
+  audio.onended = () => {
+    document.getElementById('globalPlay').querySelector('#iconPlay').style.display = '';
+    document.getElementById('globalPlay').querySelector('#iconStop').style.display = 'none';
+    document.getElementById('gpInfo').textContent = 'Нет выбранного трека';
+    currentAudio = null;
+  };
+
+  audio.onerror = () => {
+    showToast('Файл не найден: ' + s.path + '\nСм. sound-prompts.md для генерации');
+    document.getElementById('globalPlay').querySelector('#iconPlay').style.display = '';
+    document.getElementById('globalPlay').querySelector('#iconStop').style.display = 'none';
+    currentAudio = null;
+  };
+
+  audio.play().catch(() => {
+    showToast('Файл не найден: ' + s.path + '\nСм. sound-prompts.md для генерации');
+    document.getElementById('globalPlay').querySelector('#iconPlay').style.display = '';
+    document.getElementById('globalPlay').querySelector('#iconStop').style.display = 'none';
+    currentAudio = null;
+  });
+}
+
+function toggleGlobal() {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.currentTime = 0;
+    currentAudio = null;
+    document.getElementById('globalPlay').querySelector('#iconPlay').style.display = '';
+    document.getElementById('globalPlay').querySelector('#iconStop').style.display = 'none';
+    document.getElementById('gpInfo').textContent = 'Нет выбранного трека';
+  }
+}
+
+function setMasterVol(v) {
+  masterVolume = v / 100;
+  if (currentAudio) currentAudio.volume = masterVolume;
+}
+
+function showToast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* === INIT === */
+renderTabs();
+renderList();
+</script>
+</body>
+</html>

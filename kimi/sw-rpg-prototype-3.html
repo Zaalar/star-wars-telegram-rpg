@@ -1,0 +1,1774 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head><script>(function(){
+  function makeStore(){
+    var data = {};
+    var api = {
+      getItem: function(k){ return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+      setItem: function(k, v){ data[k] = String(v); },
+      removeItem: function(k){ delete data[k]; },
+      clear: function(){ data = {}; },
+      key: function(i){ return Object.keys(data)[i] || null; }
+    };
+    Object.defineProperty(api, 'length', { get: function(){ return Object.keys(data).length; } });
+    return api;
+  }
+  function tryShim(name){
+    var works = false;
+    try { works = !!window[name] && typeof window[name].getItem === 'function'; void window[name].length; }
+    catch (_) { works = false; }
+    if (works) return;
+    try { Object.defineProperty(window, name, { configurable: true, value: makeStore() }); }
+    catch (_) { try { window[name] = makeStore(); } catch (__) {} }
+  }
+  tryShim('localStorage');
+  tryShim('sessionStorage');
+})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0B0E14">
+<title>Star Wars RPG</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ========== DESIGN TOKENS ========== */
+:root {
+  --bg: #0B0E14;
+  --surface: #1A1D23;
+  --surface-raised: #22262E;
+  --surface-hover: #2A2F38;
+  --accent: #00D1FF;
+  --accent-dim: rgba(0,209,255,0.15);
+  --accent-glow: rgba(0,209,255,0.4);
+  --danger: #FF3131;
+  --danger-dim: rgba(255,49,49,0.15);
+  --danger-glow: rgba(255,49,49,0.4);
+  --text: #E0E0E0;
+  --text-muted: #8A919C;
+  --border: #343B45;
+  --border-light: #4A5260;
+  --gold: #FFB800;
+  --success: #00FF88;
+  --font-display: 'Orbitron', sans-serif;
+  --font-body: 'Exo 2', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+/* ========== RESET ========== */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #000; }
+body {
+  font-family: var(--font-body);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ========== APP SHELL ========== */
+#app {
+  width: 100%;
+  max-width: 430px;
+  height: 100vh;
+  max-height: 932px;
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ========== EFFECTS ========== */
+.fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.stars { z-index: 0; }
+.stars::before { content: ''; position: absolute; width: 1px; height: 1px; background: transparent; }
+.grid {
+  z-index: 1;
+  background-image:
+    linear-gradient(rgba(0,209,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,209,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.5;
+}
+.crt {
+  z-index: 2;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
+  animation: crtFlicker 4s infinite;
+}
+
+/* ========== HEADER ========== */
+.app-header {
+  position: relative; z-index: 10;
+  padding: 12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  background: linear-gradient(180deg, var(--surface) 0%, transparent 100%);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  min-height: 56px; flex-shrink: 0;
+}
+.header-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+  color: var(--accent); text-transform: uppercase; letter-spacing: 2px;
+  text-shadow: 0 0 10px var(--accent-glow);
+}
+.header-action {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--text-muted); font-size: 18px;
+  cursor: pointer; padding: 8px; display: flex; align-items: center; justify-content: center;
+}
+.header-action:hover { color: var(--text); }
+
+/* ========== MAIN ========== */
+.app-main {
+  flex: 1; position: relative; z-index: 5;
+  overflow-y: auto; overflow-x: hidden;
+  padding: 12px 16px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  scrollbar-width: none;
+}
+.app-main::-webkit-scrollbar { display: none; }
+
+/* ========== BOTTOM NAV ========== */
+.bottom-nav {
+  position: relative; z-index: 10;
+  display: flex; justify-content: space-around; align-items: center;
+  padding: 6px 0;
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 6px; min-width: 52px; cursor: pointer;
+  color: var(--text-muted); transition: color 150ms;
+}
+.nav-item.active { color: var(--accent); }
+.nav-item:active { transform: scale(0.95); }
+.nav-icon { font-size: 20px; line-height: 1; }
+.nav-label { font-size: 9px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ========== COMPONENTS ========== */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  padding: 16px;
+  position: relative;
+}
+.panel-glow {
+  box-shadow: 0 0 20px var(--accent-glow), inset 0 0 20px rgba(0,209,255,0.03);
+  border-color: var(--accent);
+}
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 12px 20px;
+  font-family: var(--font-display); font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1px;
+  border: 1px solid transparent; background: none; color: inherit;
+  cursor: pointer;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: all 150ms ease; position: relative; overflow: hidden;
+}
+.btn::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 150ms; }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-primary {
+  background: linear-gradient(180deg, rgba(0,209,255,0.2) 0%, rgba(0,209,255,0.05) 100%);
+  border-color: var(--accent); color: var(--accent);
+}
+.btn-primary:hover:not(:disabled) { box-shadow: 0 0 20px var(--accent-glow); }
+.btn-primary::before { background: linear-gradient(180deg, rgba(0,209,255,0.3) 0%, rgba(0,209,255,0.1) 100%); }
+.btn-primary:hover:not(:disabled)::before { opacity: 1; }
+
+.btn-danger {
+  background: linear-gradient(180deg, rgba(255,49,49,0.2) 0%, rgba(255,49,49,0.05) 100%);
+  border-color: var(--danger); color: var(--danger);
+}
+.btn-danger:hover:not(:disabled) { box-shadow: 0 0 20px var(--danger-glow); }
+
+.btn-ghost {
+  border-color: var(--border); color: var(--text-muted);
+}
+.btn-ghost:hover:not(:disabled) { border-color: var(--border-light); color: var(--text); }
+
+.btn-sm { min-height: 36px; padding: 8px 14px; font-size: 10px; }
+.btn-block { width: 100%; }
+
+.input {
+  width: 100%; min-height: 48px; padding: 12px 16px;
+  background: var(--bg); border: 1px solid var(--border); color: var(--text);
+  font-family: var(--font-body); font-size: 14px;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  outline: none; transition: all 150ms;
+}
+.input::placeholder { color: var(--text-muted); }
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 15px rgba(0,209,255,0.15), inset 0 0 10px rgba(0,209,255,0.03);
+}
+
+.stat-bar { margin-bottom: 12px; }
+.stat-bar-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 6px; font-size: 12px;
+}
+.stat-bar-label { color: var(--text-muted); font-weight: 500; }
+.stat-bar-value { font-family: var(--font-mono); color: var(--text); }
+.stat-bar-track {
+  height: 8px; background: var(--bg); border: 1px solid var(--border);
+  position: relative; overflow: hidden;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+.stat-bar-fill {
+  height: 100%; background: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow);
+  transition: width 400ms ease-out;
+}
+.stat-bar-fill.danger { background: var(--danger); box-shadow: 0 0 10px var(--danger-glow); }
+.stat-bar-fill.success { background: var(--success); box-shadow: 0 0 10px rgba(0,255,136,0.4); }
+.stat-bar-fill.gold { background: var(--gold); box-shadow: 0 0 10px rgba(255,184,0,0.4); }
+
+.card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  padding: 14px; margin-bottom: 12px;
+  position: relative;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.card-accent::before {
+  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px;
+  width: 3px; background: var(--accent);
+}
+.card-danger::before {
+  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px;
+  width: 3px; background: var(--danger);
+}
+
+.tabs {
+  display: flex; gap: 4px; margin-bottom: 16px;
+  border-bottom: 1px solid var(--border); padding-bottom: 1px;
+}
+.tab {
+  padding: 10px 14px; font-family: var(--font-display); font-size: 11px;
+  font-weight: 600; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text-muted); cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -2px;
+  transition: all 150ms;
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab:active { color: var(--text); }
+
+.tag {
+  display: inline-flex; align-items: center; padding: 3px 8px;
+  font-size: 11px; font-weight: 500;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
+}
+.tag-accent { border-color: var(--accent); color: var(--accent); background: rgba(0,209,255,0.08); }
+.tag-danger { border-color: var(--danger); color: var(--danger); background: rgba(255,49,49,0.08); }
+.tag-gold { border-color: var(--gold); color: var(--gold); background: rgba(255,184,0,0.08); }
+.tag-success { border-color: var(--success); color: var(--success); background: rgba(0,255,136,0.08); }
+
+.icon-btn {
+  width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);
+  font-size: 18px; cursor: pointer;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  transition: all 150ms;
+}
+.icon-btn:hover { border-color: var(--border-light); color: var(--text); }
+.icon-btn:active { transform: scale(0.92); }
+
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 12px 0;
+}
+
+/* ========== SCREEN UTILITIES ========== */
+.screen-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  margin-bottom: 16px; text-transform: uppercase; letter-spacing: 1px;
+}
+.screen-subtitle {
+  font-size: 13px; color: var(--text-muted); margin-bottom: 16px;
+}
+.section-title {
+  font-family: var(--font-display); font-size: 12px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--text-muted); margin-bottom: 10px; margin-top: 16px;
+}
+
+/* ========== ONBOARDING ========== */
+.planet-grid { display: grid; gap: 12px; margin-bottom: 20px; }
+.planet-card {
+  background: var(--surface); border: 1px solid var(--border); padding: 16px;
+  cursor: pointer; transition: all 200ms;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  display: flex; gap: 12px; align-items: center;
+}
+.planet-card:hover { border-color: var(--border-light); }
+.planet-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 20px var(--accent-glow);
+  background: linear-gradient(135deg, rgba(0,209,255,0.08) 0%, var(--surface) 100%);
+}
+.planet-icon {
+  width: 48px; height: 48px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0;
+}
+.planet-info h3 { font-family: var(--font-display); font-size: 14px; margin-bottom: 4px; }
+.planet-info p { font-size: 12px; color: var(--text-muted); }
+
+.stat-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-row-name { font-weight: 500; }
+.stat-row-value { font-family: var(--font-mono); font-size: 16px; color: var(--accent); }
+.stat-controls { display: flex; align-items: center; gap: 12px; }
+
+/* ========== DASHBOARD ========== */
+.char-card {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
+}
+.char-avatar {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-dim), transparent);
+  border: 2px solid var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  color: var(--accent); flex-shrink: 0;
+  box-shadow: 0 0 15px var(--accent-glow);
+}
+.char-info h2 { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+.char-info .char-meta { font-size: 12px; color: var(--text-muted); }
+
+.resource-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px;
+}
+.resource-item {
+  background: var(--surface); border: 1px solid var(--border); padding: 12px;
+  text-align: center;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.resource-icon { font-size: 20px; margin-bottom: 4px; }
+.resource-value { font-family: var(--font-mono); font-size: 16px; font-weight: 700; }
+.resource-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+.quick-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+}
+.quick-btn {
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 14px 8px; text-align: center; cursor: pointer; transition: all 150ms;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.quick-btn:hover { border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); }
+.quick-btn:active { transform: scale(0.95); }
+.quick-btn-icon { font-size: 24px; margin-bottom: 6px; }
+.quick-btn-label { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+
+/* ========== JOBS ========== */
+.job-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+}
+.job-planet { font-family: var(--font-display); font-size: 14px; }
+.job-risk { font-size: 11px; }
+.job-risk.low { color: var(--success); }
+.job-risk.medium { color: var(--gold); }
+.job-risk.high { color: var(--danger); }
+
+.job-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.job-stat { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); }
+.job-stat b { color: var(--text); }
+
+/* ========== SHOP ========== */
+.shop-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.shop-balance { font-family: var(--font-mono); font-size: 18px; color: var(--gold); }
+
+.item-card { display: flex; gap: 12px; align-items: center; }
+.item-icon {
+  width: 44px; height: 44px; background: var(--bg); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center; font-size: 22px;
+  flex-shrink: 0; clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+.item-details { flex: 1; }
+.item-name { font-weight: 600; margin-bottom: 2px; }
+.item-meta { font-size: 12px; color: var(--text-muted); }
+.item-price { font-family: var(--font-mono); color: var(--gold); font-size: 14px; }
+
+.equip-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.equip-slot {
+  background: var(--bg); border: 1px solid var(--border); padding: 12px;
+  text-align: center; min-height: 80px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.equip-slot.occupied { border-color: var(--accent); background: rgba(0,209,255,0.05); }
+.equip-slot-icon { font-size: 22px; }
+.equip-slot-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+.equip-slot-item { font-size: 11px; color: var(--accent); font-weight: 500; }
+
+/* ========== CANTINA ========== */
+.cantina-header {
+  text-align: center; margin-bottom: 16px; padding: 16px;
+  background: linear-gradient(180deg, rgba(0,209,255,0.08) 0%, transparent 100%);
+  border: 1px solid var(--border); border-left: none; border-right: none;
+}
+.cantina-neon {
+  font-family: var(--font-display); font-size: 22px; font-weight: 900;
+  color: var(--accent); text-shadow: 0 0 20px var(--accent-glow), 0 0 40px var(--accent-glow);
+  text-transform: uppercase; letter-spacing: 4px;
+  animation: holoPulse 2s ease-in-out infinite;
+}
+.cantina-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+/* Pazaak Table */
+.pazaak-scorebar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 16px;
+}
+.pazaak-player {
+  display: flex; align-items: center; gap: 8px; flex: 1;
+}
+.pazaak-player.enemy { flex-direction: row-reverse; text-align: right; }
+.pazaak-avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; font-family: var(--font-display);
+}
+.pazaak-avatar.player { background: linear-gradient(135deg, #FF3131, #800000); border: 2px solid #FF6666; color: #fff; box-shadow: 0 0 10px rgba(255,49,49,0.5); }
+.pazaak-avatar.enemy { background: linear-gradient(135deg, #E0E0E0, #666666); border: 2px solid #FFFFFF; color: #222; box-shadow: 0 0 10px rgba(255,255,255,0.3); }
+.pazaak-name { font-family: var(--font-display); font-size: 12px; font-weight: 600; }
+.pazaak-score-wrap {
+  width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+  background: var(--bg); border: 2px solid var(--accent);
+  transform: rotate(45deg); flex-shrink: 0;
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+.pazaak-score-wrap span { transform: rotate(-45deg); font-family: var(--font-display); font-size: 12px; font-weight: 700; color: var(--accent); }
+.pazaak-vs {
+  font-family: var(--font-display); font-size: 14px; font-weight: 900;
+  color: var(--text-muted); flex-shrink: 0;
+}
+
+.pazaak-board {
+  background: var(--bg); border: 1px solid var(--border);
+  padding: 12px; margin-bottom: 12px;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.pazaak-board-title {
+  font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px;
+  margin-bottom: 8px; text-align: center;
+}
+.pazaak-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  justify-items: center;
+}
+.pazaak-slot {
+  width: 64px; height: 90px;
+  background: rgba(0,0,0,0.3); border: 1px dashed var(--border);
+  display: flex; align-items: center; justify-content: center;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+.pazaak-slot.filled { border-style: solid; border-color: var(--border-light); background: transparent; }
+
+/* Pazaak Cards */
+.pazaak-card {
+  width: 64px; height: 90px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  position: relative; overflow: hidden;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+.pazaak-card-top {
+  height: 18px; display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; font-family: var(--font-display);
+}
+.pazaak-card-plus .pazaak-card-top { background: linear-gradient(180deg, #0055AA 0%, #002255 100%); color: #fff; }
+.pazaak-card-minus .pazaak-card-top { background: linear-gradient(180deg, #AA0000 0%, #550000 100%); color: #fff; }
+.pazaak-card-flip .pazaak-card-top { background: linear-gradient(90deg, #0055AA 0%, #550000 100%); color: #fff; }
+.pazaak-card-gold .pazaak-card-top { background: linear-gradient(180deg, #CC9900 0%, #664400 100%); color: #fff; }
+.pazaak-card-value {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 22px; font-weight: 700;
+  color: var(--text); background: var(--bg);
+}
+.pazaak-card-bottom {
+  height: 14px; display: flex; align-items: center; justify-content: center;
+  font-size: 8px; color: var(--text-muted); font-family: var(--font-mono);
+  border-top: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.5px;
+}
+.pazaak-card-back {
+  background: repeating-linear-gradient(45deg, var(--surface) 3px, var(--border) 3px, var(--border) 4px, var(--surface) 4px, var(--surface) 7px);
+}
+.pazaak-card-empty {
+  width: 64px; height: 90px;
+  background: rgba(0,0,0,0.2); border: 1px dashed var(--border);
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+
+/* Side deck */
+.pazaak-side-title {
+  font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;
+  margin: 12px 0 8px; text-align: center;
+}
+.pazaak-side-hand { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+.pazaak-side-slots { display: flex; gap: 8px; justify-content: center; }
+.pazaak-side-slot {
+  width: 64px; height: 22px; background: var(--bg); border: 1px dashed var(--border);
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+}
+
+/* Controls */
+.pazaak-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.pazaak-controls .btn { font-size: 10px; min-height: 44px; }
+
+/* Bet / Sabacc legacy */
+.bet-controls {
+  display: flex; align-items: center; justify-content: center; gap: 16px; margin: 16px 0;
+}
+.bet-amount {
+  font-family: var(--font-mono); font-size: 24px; color: var(--gold);
+  min-width: 80px; text-align: center;
+}
+
+/* ========== PAZAAK DECK BUILDER ========== */
+.pazaak-subtabs {
+  display: flex; gap: 4px; margin-bottom: 12px;
+  border-bottom: 1px solid var(--border); padding-bottom: 1px;
+}
+.pazaak-subtab {
+  padding: 8px 12px; font-family: var(--font-display); font-size: 10px;
+  font-weight: 600; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text-muted); cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -2px;
+  transition: all 150ms;
+}
+.pazaak-subtab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.deck-builder { }
+.deck-section-title {
+  font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;
+  margin-bottom: 10px; margin-top: 4px;
+}
+.deck-available-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 48px);
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.deck-available-card {
+  display: flex; flex-direction: column; align-items: center;
+  cursor: pointer; transition: all 150ms;
+}
+.deck-available-card:active { transform: scale(0.92); }
+.deck-available-card.disabled { opacity: 0.3; pointer-events: none; }
+
+.deck-mini-card {
+  width: 48px; height: 68px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  position: relative; overflow: hidden;
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+}
+.deck-mini-card-top {
+  height: 14px; display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; font-family: var(--font-display);
+}
+.deck-mini-card-plus .deck-mini-card-top { background: linear-gradient(180deg, #0055AA 0%, #002255 100%); color: #fff; }
+.deck-mini-card-minus .deck-mini-card-top { background: linear-gradient(180deg, #AA0000 0%, #550000 100%); color: #fff; }
+.deck-mini-card-flip .deck-mini-card-top { background: linear-gradient(90deg, #0055AA 0%, #550000 100%); color: #fff; }
+.deck-mini-card-gold .deck-mini-card-top { background: linear-gradient(180deg, #CC9900 0%, #664400 100%); color: #fff; }
+.deck-mini-card-value {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 14px; font-weight: 700;
+  color: var(--text); background: var(--bg);
+}
+.deck-mini-card-count {
+  font-size: 9px; color: var(--text-muted); margin-top: 4px; font-family: var(--font-mono);
+}
+.deck-add-btn {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent); color: var(--bg); font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 4px; cursor: pointer; border: none;
+  box-shadow: 0 0 6px var(--accent-glow);
+}
+.deck-add-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.deck-selected-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 56px);
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+.deck-slot {
+  width: 56px; height: 78px;
+  background: rgba(0,0,0,0.25);
+  border: 1px dashed var(--border);
+  display: flex; align-items: center; justify-content: center;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  position: relative;
+}
+.deck-slot-filled {
+  border-style: solid; border-color: var(--border-light); background: transparent;
+  cursor: pointer;
+}
+.deck-slot-filled .deck-mini-card {
+  width: 56px; height: 78px; border: none;
+}
+.deck-slot-filled .deck-mini-card-value { font-size: 16px; }
+.deck-slot-filled .deck-mini-card-top { height: 16px; font-size: 10px; }
+.deck-slot-remove {
+  position: absolute; top: -6px; right: -6px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--danger); color: #fff; font-size: 10px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--bg); cursor: pointer;
+  box-shadow: 0 0 6px var(--danger-glow);
+}
+.deck-slot-number {
+  position: absolute; bottom: 2px; right: 4px;
+  font-size: 9px; color: var(--text-muted); font-family: var(--font-mono);
+}
+
+.deck-actions {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  margin-top: 8px;
+}
+
+/* ========== PvP ========== */
+.target-list { display: grid; gap: 12px; }
+.target-card {
+  display: flex; align-items: center; gap: 12px; padding: 14px;
+}
+.target-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--bg); border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 16px; font-weight: 700;
+  flex-shrink: 0;
+}
+.target-avatar.light { border-color: var(--accent); color: var(--accent); }
+.target-avatar.dark { border-color: var(--danger); color: var(--danger); }
+.target-avatar.neutral { border-color: var(--text-muted); color: var(--text-muted); }
+.target-info { flex: 1; }
+.target-name { font-weight: 600; margin-bottom: 2px; }
+.target-meta { font-size: 12px; color: var(--text-muted); }
+
+.battle-arena {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px;
+  align-items: center; margin-bottom: 16px;
+}
+.battle-fighter { text-align: center; }
+.battle-fighter-avatar {
+  width: 80px; height: 80px; margin: 0 auto 8px;
+  background: var(--bg); border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+.battle-fighter-name { font-family: var(--font-display); font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.battle-fighter-hp { font-size: 11px; color: var(--text-muted); }
+.battle-vs {
+  font-family: var(--font-display); font-size: 18px; font-weight: 900;
+  color: var(--accent); text-shadow: 0 0 10px var(--accent-glow);
+}
+
+.battle-log {
+  background: var(--bg); border: 1px solid var(--border); padding: 12px;
+  max-height: 200px; overflow-y: auto;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.log-entry {
+  font-size: 12px; padding: 4px 0; border-bottom: 1px solid rgba(52,59,69,0.5);
+  font-family: var(--font-mono);
+}
+.log-entry:last-child { border-bottom: none; }
+.log-entry .log-time { color: var(--text-muted); margin-right: 8px; }
+.log-entry .log-damage { color: var(--danger); }
+.log-entry .log-heal { color: var(--success); }
+
+/* ========== TRAVEL ========== */
+.travel-current {
+  text-align: center; padding: 12px; margin-bottom: 16px;
+  background: linear-gradient(180deg, rgba(0,209,255,0.08) 0%, transparent 100%);
+  border: 1px solid var(--accent); border-left: none; border-right: none;
+}
+.travel-current-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+.travel-current-name { font-family: var(--font-display); font-size: 18px; color: var(--accent); margin-top: 4px; }
+
+.planet-travel-card {
+  display: flex; gap: 12px; align-items: center; padding: 14px;
+}
+.planet-travel-card.locked { opacity: 0.5; }
+.planet-travel-icon {
+  width: 48px; height: 48px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 24px;
+  flex-shrink: 0;
+}
+.planet-travel-info { flex: 1; }
+.planet-travel-name { font-family: var(--font-display); font-size: 14px; margin-bottom: 2px; }
+.planet-travel-meta { font-size: 12px; color: var(--text-muted); }
+.planet-travel-lock {
+  font-size: 20px; color: var(--text-muted);
+}
+
+/* ========== CHAT ========== */
+.chat-messages {
+  display: flex; flex-direction: column; gap: 10px;
+  padding-bottom: 80px;
+}
+.chat-message {
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.chat-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 12px; font-weight: 700;
+  flex-shrink: 0;
+}
+.chat-content { flex: 1; }
+.chat-name { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.chat-name.self { color: var(--accent); }
+.chat-text { font-size: 13px; color: var(--text); word-break: break-word; }
+.chat-time { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+.chat-input-area {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 10px 16px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex; gap: 8px; align-items: center;
+}
+.chat-input-area .input { flex: 1; min-height: 44px; }
+
+/* ========== ANIMATIONS ========== */
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes holoPulse {
+  0%, 100% { opacity: 1; text-shadow: 0 0 20px var(--accent-glow); }
+  50% { opacity: 0.85; text-shadow: 0 0 30px var(--accent-glow), 0 0 50px var(--accent-glow); }
+}
+@keyframes crtFlicker {
+  0%, 100% { opacity: 0.6; }
+  10% { opacity: 0.58; }
+  20% { opacity: 0.62; }
+  30% { opacity: 0.59; }
+  40% { opacity: 0.61; }
+  50% { opacity: 0.57; }
+  60% { opacity: 0.63; }
+  70% { opacity: 0.6; }
+  80% { opacity: 0.58; }
+  90% { opacity: 0.61; }
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes toastOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-20px); }
+}
+
+.screen-enter { animation: slideIn 250ms ease-out; }
+
+/* ========== TWEAKS ========== */
+#tweaks { position: fixed; bottom: 80px; right: 16px; z-index: 100; }
+.tweaks-toggle {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--accent);
+  color: var(--accent); font-size: 20px; cursor: pointer;
+  box-shadow: 0 0 15px var(--accent-glow);
+  display: flex; align-items: center; justify-content: center;
+}
+.tweaks-panel {
+  position: absolute; bottom: 60px; right: 0;
+  width: 220px; background: var(--surface); border: 1px solid var(--accent);
+  padding: 16px; display: none;
+  box-shadow: 0 0 30px var(--accent-glow);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.tweaks-panel.open { display: block; }
+.tweak-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.tweak-row label { font-size: 12px; color: var(--text-muted); }
+.tweak-row input[type="range"] { width: 80px; }
+.tweak-row select {
+  background: var(--bg); border: 1px solid var(--border); color: var(--text);
+  padding: 4px 8px; font-size: 12px;
+}
+
+/* ========== TOAST ========== */
+.toast-container {
+  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  z-index: 200; display: flex; flex-direction: column; gap: 8px;
+  width: 90%; max-width: 380px; pointer-events: none;
+}
+.toast {
+  background: var(--surface-raised); border: 1px solid var(--accent);
+  padding: 12px 16px; font-size: 13px; color: var(--text);
+  box-shadow: 0 0 20px var(--accent-glow);
+  animation: toastIn 300ms ease-out;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.toast.toast-out { animation: toastOut 300ms ease-in forwards; }
+.toast.toast-danger { border-color: var(--danger); box-shadow: 0 0 20px var(--danger-glow); }
+.toast.toast-success { border-color: var(--success); box-shadow: 0 0 20px rgba(0,255,136,0.4); }
+.toast.toast-gold { border-color: var(--gold); box-shadow: 0 0 20px rgba(255,184,0,0.4); }
+
+/* ========== MISC ========== */
+.text-accent { color: var(--accent); }
+.text-danger { color: var(--danger); }
+.text-gold { color: var(--gold); }
+.text-success { color: var(--success); }
+.text-muted { color: var(--text-muted); }
+.mb-1 { margin-bottom: 4px; }
+.mb-2 { margin-bottom: 8px; }
+.mb-3 { margin-bottom: 12px; }
+.mb-4 { margin-bottom: 16px; }
+.mt-1 { margin-top: 4px; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 12px; }
+.text-center { text-align: center; }
+.flex { display: flex; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .crt { animation: none; }
+  .cantina-neon { animation: none; }
+  .screen-enter { animation: none; }
+  .stat-bar-fill { transition: none; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="stars fx-layer" id="stars"></div>
+  <div class="grid fx-layer" id="grid"></div>
+  <div class="crt fx-layer" id="crt"></div>
+
+  <header class="app-header" id="header">
+    <div class="header-title" id="headerTitle">STAR WARS RPG</div>
+    <button class="header-action" id="headerAction" style="display:none" onclick="goBack()">←</button>
+  </header>
+
+  <main class="app-main screen-enter" id="main"></main>
+
+  <nav class="bottom-nav" id="bottomNav"></nav>
+</div>
+
+<div id="tweaks">
+  <button class="tweaks-toggle" onclick="toggleTweaks()">⚙</button>
+  <div class="tweaks-panel" id="tweaksPanel">
+    <div class="tweak-row"><label>Акцент</label><select id="tweakAccent" onchange="updateAccent(this.value)"><option value="cyan">Cyan</option><option value="red">Red</option><option value="gold">Gold</option></select></div>
+    <div class="tweak-row"><label>CRT</label><input type="range" id="tweakCrt" min="0" max="100" value="60" oninput="updateCrt(this.value)"></div>
+    <div class="tweak-row"><label>Сетка</label><input type="range" id="tweakGrid" min="0" max="100" value="50" oninput="updateGrid(this.value)"></div>
+    <div class="tweak-row"><label>Звёзды</label><input type="range" id="tweakStars" min="0" max="100" value="70" oninput="updateStars(this.value)"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ========== STATE ========== */
+const state = {
+  screen: 'onboarding',
+  prevScreen: null,
+  character: null,
+  onboarding: {
+    planet: null,
+    name: '',
+    stats: { str: 5, end: 5, lck: 5, agi: 5 },
+    pointsRemaining: 20
+  },
+  shopTab: 'shop',
+  cantinaGame: 'pazaak',
+  pazaakTab: 'game',
+  pazaakDeck: [],
+  cantinaBet: 100,
+  chatMessages: [
+    { id: 1, name: 'Vader', initials: 'DV', color: '#FF3131', text: 'Ищу охотника за головами на Татуине', time: '12:34' },
+    { id: 2, name: 'Luke', initials: 'LS', color: '#00D1FF', text: 'Кто-нибудь продаёт влагособиратели?', time: '12:36' },
+    { id: 3, name: 'Han', initials: 'HS', color: '#FFB800', text: 'Чуи и я ищем пассажиров в Корусант', time: '12:38' },
+  ]
+};
+
+/* ========== DATA ========== */
+const PLANETS = {
+  tatooine: { name: 'Татуин', type: 'desert', desc: 'Далёкая пустыня с двумя солнцами', bonus: 'agi', bonusLabel: '+2 Ловкость', icon: '🌅', color: '#D4A373' },
+  coruscant: { name: 'Корусант', type: 'city', desc: 'Столичный мир Галактики', bonus: 'str', bonusLabel: '+2 Сила', icon: '🏙', color: '#7DD3FC' },
+  dantooine: { name: 'Дантуин', type: 'jedi', desc: 'Мир джедайской академии', bonus: 'lck', bonusLabel: '+2 Удача', icon: '🌿', color: '#86EFAC' }
+};
+
+const JOBS = [
+  { id: 'moisture', name: 'Сбор влаги', desc: 'Работа на ферме влагособирателей', energy: 5, creditsMin: 200, creditsMax: 350, exp: 15, risk: 5, riskLabel: 'low', alignment: 1 },
+  { id: 'swoop', name: 'Гонки на свупах', desc: 'Участие в подпольных гонках', energy: 10, creditsMin: 500, creditsMax: 900, exp: 35, risk: 20, riskLabel: 'medium', alignment: 0 },
+  { id: 'bounty', name: 'Охота за головами', desc: 'Выслеживание целей для криминальных боссов', energy: 15, creditsMin: 800, creditsMax: 1500, exp: 50, risk: 35, riskLabel: 'high', alignment: -3 }
+];
+
+const SHOP_ITEMS = [
+  { id: 'blaster', name: 'Бластер DL-44', type: 'weapon', stat: 'Урон: 15', price: 2500, icon: '🔫' },
+  { id: 'armor', name: 'Боевая броня', type: 'armor', stat: 'Защита: 12', price: 4500, icon: '🛡' },
+  { id: 'medpac', name: 'Медпак', type: 'consumable', stat: 'Лечение: 50 HP', price: 200, icon: '💊' },
+  { id: 'stim', name: 'Стимулятор', type: 'consumable', stat: 'Сила +3 (30 сек)', price: 350, icon: '💉' },
+  { id: 'thermal', name: 'Термодетонатор', type: 'consumable', stat: 'Урон: 80', price: 800, icon: '💣' }
+];
+
+const INVENTORY = [
+  { id: 'vibroblade', name: 'Виброклинок', type: 'weapon', stat: 'Урон: 8', equipped: true, icon: '🗡' },
+  { id: 'lightarmor', name: 'Лёгкая броня', type: 'armor', stat: 'Защита: 5', equipped: true, icon: '🦺' },
+  { id: 'medpac2', name: 'Медпак ×3', type: 'consumable', stat: 'Лечение: 50 HP', equipped: false, icon: '💊' }
+];
+
+const PVP_TARGETS = [
+  { id: 'maul', name: 'Darth Maul', level: 15, hp: 180, hpMax: 180, alignment: 'dark', initials: 'DM', color: '#FF3131' },
+  { id: 'solo', name: 'Han Solo', level: 12, hp: 200, hpMax: 200, alignment: 'neutral', initials: 'HS', color: '#FFB800' },
+  { id: 'boba', name: 'Boba Fett', level: 14, hp: 170, hpMax: 170, alignment: 'neutral', initials: 'BF', color: '#8A919C' }
+];
+
+const TRAVEL_PLANETS = [
+  { id: 'coruscant', name: 'Корусант', cost: 500, risk: 'low', riskLabel: 'Низкий', reqLevel: 5, icon: '🏙', color: '#7DD3FC', locked: false },
+  { id: 'dantooine', name: 'Дантуин', cost: 300, risk: 'medium', riskLabel: 'Средний', reqLevel: 3, icon: '🌿', color: '#86EFAC', locked: false },
+  { id: 'mustafar', name: 'Мустафар', cost: 2000, risk: 'high', riskLabel: 'Высокий', reqLevel: 20, icon: '🌋', color: '#FF3131', locked: true },
+  { id: 'hoth', name: 'Хот', cost: 1500, risk: 'high', riskLabel: 'Высокий', reqLevel: 15, icon: '❄', color: '#A5F3FC', locked: true },
+  { id: 'naboo', name: 'Набу', cost: 800, risk: 'low', riskLabel: 'Низкий', reqLevel: 8, icon: '🏛', color: '#F9A8D4', locked: true }
+];
+
+const BATTLE_LOG = [
+  { type: 'turn_start', turn: 1, message: '--- Раунд 1 ---' },
+  { type: 'attack', actor: 'player', message: 'Revan атакует Darth Maul' },
+  { type: 'damage', target: 'enemy', value: 45, message: 'Критический удар! 45 урона' },
+  { type: 'attack', actor: 'enemy', message: 'Darth Maul контратакует' },
+  { type: 'damage', target: 'player', value: 23, message: 'Попадание: 23 урона' },
+  { type: 'turn_start', turn: 2, message: '--- Раунд 2 ---' },
+  { type: 'attack', actor: 'player', message: 'Revan использует Силу' },
+  { type: 'damage', target: 'enemy', value: 38, message: 'Силовой толчок: 38 урона' },
+  { type: 'attack', actor: 'enemy', message: 'Darth Maul в ярости' },
+  { type: 'damage', target: 'player', value: 31, message: 'Удар двойным клинком: 31 урона' },
+  { type: 'turn_start', turn: 3, message: '--- Раунд 3 ---' },
+  { type: 'attack', actor: 'player', message: 'Revan наносит решающий удар' },
+  { type: 'damage', target: 'enemy', value: 67, message: 'Удар световым мечом: 67 урона' },
+  { type: 'victory', message: 'Победа! +120 EXP, +350 кредитов' }
+];
+
+const NAV_ITEMS = [
+  { id: 'dashboard', label: 'Датапад', icon: '🏠' },
+  { id: 'jobs', label: 'Работа', icon: '⚒' },
+  { id: 'cantina', label: 'Кантина', icon: '🎴' },
+  { id: 'shop', label: 'Магазин', icon: '🛒' },
+  { id: 'travel', label: 'Космопорт', icon: '🚀' }
+];
+
+const SCREENS = {
+  onboarding: { title: 'Создание персонажа', render: renderOnboarding, nav: false },
+  dashboard: { title: 'Датапад', render: renderDashboard, nav: true },
+  jobs: { title: 'Работа', render: renderJobs, nav: true },
+  shop: { title: 'Магазин', render: renderShop, nav: true },
+  cantina: { title: 'Кантина', render: renderCantina, nav: true },
+  pvp: { title: 'PvP Арена', render: renderPvP, nav: false },
+  travel: { title: 'Космопорт', render: renderTravel, nav: true },
+  chat: { title: 'Локальный чат', render: renderChat, nav: false }
+};
+
+/* ========== HELPERS ========== */
+function fmt(n) { return n.toLocaleString('ru-RU'); }
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+function toast(message, variant = 'accent', duration = 2500) {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = `toast toast-${variant}`;
+  el.textContent = message;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('toast-out');
+    setTimeout(() => el.remove(), 300);
+  }, duration);
+}
+
+function initStars() {
+  const shadows = [];
+  for (let i = 0; i < 80; i++) {
+    const x = Math.floor(Math.random() * 430);
+    const y = Math.floor(Math.random() * 932);
+    const op = (Math.random() * 0.5 + 0.1).toFixed(2);
+    const sz = Math.random() > 0.85 ? 2 : 1;
+    shadows.push(`${x}px ${y}px 0 ${sz}px rgba(255,255,255,${op})`);
+  }
+  const s = document.createElement('style');
+  s.textContent = `.stars::before { box-shadow: ${shadows.join(',')}; }`;
+  document.head.appendChild(s);
+}
+
+/* ========== COMPONENT BUILDERS ========== */
+function Panel(content, glow = false) {
+  return `<div class="panel ${glow ? 'panel-glow' : ''}">${content}</div>`;
+}
+function StatBar(label, current, max, color = 'accent') {
+  const pct = Math.round(current / max * 100);
+  return `<div class="stat-bar"><div class="stat-bar-header"><span class="stat-bar-label">${label}</span><span class="stat-bar-value">${current}/${max}</span></div><div class="stat-bar-track"><div class="stat-bar-fill ${color}" style="width:${pct}%"></div></div></div>`;
+}
+function Card(content, accent = false, danger = false) {
+  return `<div class="card ${accent ? 'card-accent' : ''} ${danger ? 'card-danger' : ''}">${content}</div>`;
+}
+function Tag(label, variant = '') {
+  return `<span class="tag ${variant ? 'tag-' + variant : ''}">${label}</span>`;
+}
+
+/* ========== SCREEN RENDERERS ========== */
+function renderOnboarding() {
+  const ob = state.onboarding;
+  const planetsHtml = Object.entries(PLANETS).map(([key, p]) => {
+    const sel = ob.planet === key ? 'selected' : '';
+    return `<div class="planet-card ${sel}" onclick="selectPlanet('${key}')">
+      <div class="planet-icon" style="background:${p.color}22;color:${p.color}">${p.icon}</div>
+      <div class="planet-info"><h3>${p.name}</h3><p>${p.desc}</p><p style="font-size:11px;color:var(--accent);margin-top:2px">${p.bonusLabel}</p></div>
+    </div>`;
+  }).join('');
+
+  const statRows = [
+    { key: 'str', label: 'Сила (STR)' },
+    { key: 'end', label: 'Выносливость (END)' },
+    { key: 'lck', label: 'Удача (LCK)' },
+    { key: 'agi', label: 'Ловкость (AGI)' }
+  ].map(s => {
+    const val = ob.stats[s.key];
+    const canInc = ob.pointsRemaining > 0 && val < 15;
+    const canDec = val > 1;
+    return `<div class="stat-row">
+      <span class="stat-row-name">${s.label}</span>
+      <div class="stat-controls">
+        <button class="icon-btn btn-sm" onclick="changeStat('${s.key}', -1)" ${!canDec ? 'disabled' : ''}>−</button>
+        <span class="stat-row-value">${val}</span>
+        <button class="icon-btn btn-sm" onclick="changeStat('${s.key}', 1)" ${!canInc ? 'disabled' : ''}>+</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const canCreate = ob.planet && ob.name.trim().length >= 2;
+
+  return `<div class="screen-enter">
+    <h1 class="screen-title" style="text-align:center;margin-bottom:8px">Создание персонажа</h1>
+    <p class="screen-subtitle text-center">Выберите мир, имя и распределите очки</p>
+
+    <div class="section-title">Стартовая планета</div>
+    <div class="planet-grid">${planetsHtml}</div>
+
+    <div class="section-title">Имя персонажа</div>
+    ${Panel(`<input class="input" placeholder="Введите имя..." value="${ob.name}" oninput="updateName(this.value)" maxlength="20">`)}
+
+    <div class="section-title">Характеристики <span style="float:right;color:var(--accent)">Осталось: ${ob.pointsRemaining}</span></div>
+    ${Panel(statRows)}
+
+    <button class="btn btn-primary btn-block" style="margin-top:16px" onclick="createCharacter()" ${!canCreate ? 'disabled' : ''}>
+      Создать персонажа
+    </button>
+  </div>`;
+}
+
+function renderDashboard() {
+  const c = state.character || { name: 'Revan', level: 12, class: 'Страж Джедаев', exp: 3400, expMax: 5000, energy: 45, energyMax: 100, hp: 200, hpMax: 200, credits: 12450, alignment: 35 };
+  const alignText = c.alignment > 0 ? `Светлая сторона +${c.alignment}` : c.alignment < 0 ? `Тёмная сторона ${c.alignment}` : 'Нейтралитет';
+  const alignColor = c.alignment > 0 ? 'success' : c.alignment < 0 ? 'danger' : 'accent';
+
+  return `<div class="screen-enter">
+    <div class="char-card">
+      <div class="char-avatar">${c.name.slice(0, 2).toUpperCase()}</div>
+      <div class="char-info">
+        <h2>${c.name}</h2>
+        <div class="char-meta">Уровень ${c.level} · ${c.class}</div>
+      </div>
+    </div>
+
+    ${StatBar('EXP', c.exp, c.expMax, 'gold')}
+    ${StatBar('Энергия', c.energy, c.energyMax, 'accent')}
+
+    <div class="resource-grid">
+      <div class="resource-item">
+        <div class="resource-icon">❤</div>
+        <div class="resource-value text-danger">${c.hp}</div>
+        <div class="resource-label">HP</div>
+      </div>
+      <div class="resource-item">
+        <div class="resource-icon">💰</div>
+        <div class="resource-value text-gold">${fmt(c.credits)}</div>
+        <div class="resource-label">Кредиты</div>
+      </div>
+      <div class="resource-item">
+        <div class="resource-icon">⚖</div>
+        <div class="resource-value text-${alignColor}">${c.alignment}</div>
+        <div class="resource-label">Алайнмент</div>
+      </div>
+    </div>
+
+    <div class="section-title">Быстрые действия</div>
+    <div class="quick-grid">
+      <div class="quick-btn" onclick="navigate('jobs')"><div class="quick-btn-icon">⚒</div><div class="quick-btn-label">Работа</div></div>
+      <div class="quick-btn" onclick="navigate('shop')"><div class="quick-btn-icon">🛒</div><div class="quick-btn-label">Магазин</div></div>
+      <div class="quick-btn" onclick="navigate('cantina')"><div class="quick-btn-icon">🎴</div><div class="quick-btn-label">Кантина</div></div>
+      <div class="quick-btn" onclick="navigate('pvp')"><div class="quick-btn-icon">⚔</div><div class="quick-btn-label">PvP</div></div>
+      <div class="quick-btn" onclick="navigate('travel')"><div class="quick-btn-icon">🚀</div><div class="quick-btn-label">Полёт</div></div>
+      <div class="quick-btn" onclick="navigate('chat')"><div class="quick-btn-icon">💬</div><div class="quick-btn-label">Чат</div></div>
+    </div>
+
+    <div style="margin-top:16px">${Panel(`<div class="flex-between"><span class="text-muted">Восстановление энергии</span><span class="text-accent" style="font-family:var(--font-mono)">12:34</span></div>`, true)}</div>
+  </div>`;
+}
+
+function renderJobs() {
+  const jobsHtml = JOBS.map(j => {
+    const riskClass = j.riskLabel;
+    const riskText = j.riskLabel === 'low' ? 'Низкий' : j.riskLabel === 'medium' ? 'Средний' : 'Высокий';
+    const alignText = j.alignment > 0 ? `+${j.alignment} Свет` : j.alignment < 0 ? `${j.alignment} Тьма` : 'Нейтрально';
+    const alignTag = j.alignment > 0 ? 'success' : j.alignment < 0 ? 'danger' : '';
+    return Card(`
+      <div class="flex-between" style="margin-bottom:8px">
+        <span style="font-weight:600">${j.name}</span>
+        ${Tag(riskText, riskClass === 'high' ? 'danger' : riskClass === 'medium' ? 'gold' : 'success')}
+      </div>
+      <p class="text-muted" style="font-size:12px;margin-bottom:10px">${j.desc}</p>
+      <div class="job-stats">
+        <span class="job-stat">⚡ <b>${j.energy}</b></span>
+        <span class="job-stat">💰 <b>${j.creditsMin}–${j.creditsMax}</b></span>
+        <span class="job-stat">⭐ <b>${j.exp} EXP</b></span>
+        <span class="job-stat">⚠ <b>${j.risk}%</b></span>
+        ${Tag(alignText, alignTag)}
+      </div>
+      <button class="btn btn-primary btn-block" style="margin-top:10px" onclick="doWork('${j.id}')">Работать</button>
+    `);
+  }).join('');
+
+  return `<div class="screen-enter">
+    <div class="job-header">
+      <span class="job-planet">🌅 Татуин</span>
+      <span class="text-muted" style="font-size:12px">3 задания</span>
+    </div>
+    ${jobsHtml}
+  </div>`;
+}
+
+function renderShop() {
+  const tab = state.shopTab;
+  const credits = 12450;
+
+  const tabsHtml = `<div class="tabs">
+    <div class="tab ${tab === 'shop' ? 'active' : ''}" onclick="setShopTab('shop')">Магазин</div>
+    <div class="tab ${tab === 'inventory' ? 'active' : ''}" onclick="setShopTab('inventory')">Инвентарь</div>
+    <div class="tab ${tab === 'equipment' ? 'active' : ''}" onclick="setShopTab('equipment')">Экипировка</div>
+  </div>`;
+
+  let content = '';
+  if (tab === 'shop') {
+    const itemsHtml = SHOP_ITEMS.map(item => {
+      const canBuy = credits >= item.price;
+      return Card(`
+        <div class="item-card">
+          <div class="item-icon">${item.icon}</div>
+          <div class="item-details">
+            <div class="item-name">${item.name}</div>
+            <div class="item-meta">${item.stat}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="item-price">${fmt(item.price)}</div>
+            <button class="btn btn-primary btn-sm" style="margin-top:4px" ${!canBuy ? 'disabled' : ''} onclick="buyItem('${item.id}')">Купить</button>
+          </div>
+        </div>
+      `);
+    }).join('');
+    content = itemsHtml;
+  } else if (tab === 'inventory') {
+    const itemsHtml = INVENTORY.map(item => Card(`
+      <div class="item-card">
+        <div class="item-icon">${item.icon}</div>
+        <div class="item-details">
+          <div class="item-name">${item.name} ${item.equipped ? '<span style="color:var(--accent)">[Экипировано]</span>' : ''}</div>
+          <div class="item-meta">${item.stat}</div>
+        </div>
+        <button class="btn btn-ghost btn-sm">${item.equipped ? 'Снять' : 'Экипировать'}</button>
+      </div>
+    `)).join('');
+    content = itemsHtml || '<p class="text-center text-muted" style="padding:40px 0">Инвентарь пуст</p>';
+  } else {
+    const weapon = INVENTORY.find(i => i.type === 'weapon' && i.equipped);
+    const armor = INVENTORY.find(i => i.type === 'armor' && i.equipped);
+    const consumable = INVENTORY.find(i => i.type === 'consumable' && i.equipped);
+    content = `
+      <div class="equip-slots">
+        <div class="equip-slot ${weapon ? 'occupied' : ''}">
+          <div class="equip-slot-icon">${weapon ? weapon.icon : '🔫'}</div>
+          <div class="equip-slot-label">Оружие</div>
+          <div class="equip-slot-item">${weapon ? weapon.name : 'Пусто'}</div>
+        </div>
+        <div class="equip-slot ${armor ? 'occupied' : ''}">
+          <div class="equip-slot-icon">${armor ? armor.icon : '🛡'}</div>
+          <div class="equip-slot-label">Броня</div>
+          <div class="equip-slot-item">${armor ? armor.name : 'Пусто'}</div>
+        </div>
+        <div class="equip-slot ${consumable ? 'occupied' : ''}">
+          <div class="equip-slot-icon">${consumable ? consumable.icon : '💊'}</div>
+          <div class="equip-slot-label">Расходник</div>
+          <div class="equip-slot-item">${consumable ? consumable.name : 'Пусто'}</div>
+        </div>
+      </div>
+      <div style="margin-top:16px">${Panel('<div class="text-muted text-center" style="font-size:12px">Экипировка влияет на характеристики в бою</div>')}</div>
+    `;
+  }
+
+  return `<div class="screen-enter">
+    <div class="shop-header">
+      <span class="screen-title" style="margin:0;font-size:18px">Магазин</span>
+      <span class="shop-balance">${fmt(credits)}</span>
+    </div>
+    ${tabsHtml}
+    ${content}
+  </div>`;
+}
+
+function renderCantina() {
+  const game = state.cantinaGame;
+  const bet = state.cantinaBet;
+
+  const gameTabs = `<div class="tabs">
+    <div class="tab ${game === 'pazaak' ? 'active' : ''}" onclick="setCantinaGame('pazaak')">Пазаак</div>
+    <div class="tab ${game === 'sabacc' ? 'active' : ''}" onclick="setCantinaGame('sabacc')">Сабакк</div>
+  </div>`;
+
+  if (game === 'pazaak') {
+    const pazaakTab = state.pazaakTab;
+    const subtabsHtml = `<div class="pazaak-subtabs">
+      <div class="pazaak-subtab ${pazaakTab === 'game' ? 'active' : ''}" onclick="setPazaakTab('game')">Игра</div>
+      <div class="pazaak-subtab ${pazaakTab === 'deck' ? 'active' : ''}" onclick="setPazaakTab('deck')">Колода</div>
+    </div>`;
+
+    if (pazaakTab === 'game') {
+      const scoreBar = `
+        <div class="pazaak-scorebar">
+          <div class="pazaak-player">
+            <div class="pazaak-avatar player">R</div>
+            <div>
+              <div class="pazaak-name">Revan</div>
+              <div class="pazaak-score-wrap"><span>13</span></div>
+            </div>
+          </div>
+          <div class="pazaak-vs">VS</div>
+          <div class="pazaak-player enemy">
+            <div class="pazaak-avatar enemy">U</div>
+            <div>
+              <div class="pazaak-name">Улисс</div>
+              <div class="pazaak-score-wrap"><span>13</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const values = [8, 3, 2, null, null, null, null, null, null];
+      const boardSlots = values.map(v => {
+        if (v !== null) {
+          return `<div class="pazaak-slot filled"><div class="pazaak-card"><div class="pazaak-card-top"></div><div class="pazaak-card-value">${v}</div><div class="pazaak-card-bottom"></div></div></div>`;
+        }
+        return `<div class="pazaak-slot"></div>`;
+      }).join('');
+
+      const board = `
+        <div class="pazaak-board">
+          <div class="pazaak-board-title">Ваш стол · Сумма: 13</div>
+          <div class="pazaak-grid">${boardSlots}</div>
+        </div>
+      `;
+
+      const sideCards = state.pazaakDeck.length > 0
+        ? state.pazaakDeck.slice(0, 4).map(c => `<div class="pazaak-card pazaak-card-${c.type}"><div class="pazaak-card-top">${c.type === 'plus' ? '+' : c.type === 'minus' ? '−' : c.type === 'flip' ? '±' : '★'}</div><div class="pazaak-card-value">${c.value}</div><div class="pazaak-card-bottom">SD</div></div>`).join('')
+        : [
+            { type: 'plus', value: '+1', label: '+' },
+            { type: 'minus', value: '-2', label: '−' },
+            { type: 'flip', value: '±3', label: '±' },
+            { type: 'gold', value: 'D', label: '★' }
+          ].map(c => `<div class="pazaak-card pazaak-card-${c.type}" onclick="toast('Side-карта выбрана', 'accent')"><div class="pazaak-card-top">${c.label}</div><div class="pazaak-card-value">${c.value}</div><div class="pazaak-card-bottom">SD</div></div>`).join('');
+
+      const sideSlots = [1,2,3,4].map(() => `<div class="pazaak-side-slot"></div>`).join('');
+
+      const controls = `
+        <div class="pazaak-controls">
+          <button class="btn btn-primary" onclick="toast('Карта перевернута', 'accent')">Перевернуть карту</button>
+          <button class="btn btn-primary" onclick="toast('Ход завершён', 'accent')">Конец хода</button>
+          <button class="btn btn-ghost" onclick="toast('Вы пасовали', 'accent')">Пас</button>
+          <button class="btn btn-danger" onclick="toast('Сдано', 'danger')">Сдаться</button>
+        </div>
+      `;
+
+      return `<div class="screen-enter">
+        <div class="cantina-header">
+          <div class="cantina-neon">CANTINA</div>
+          <div class="cantina-sub">Мос-Айсли · Татуин</div>
+        </div>
+        ${gameTabs}
+        ${subtabsHtml}
+        ${scoreBar}
+        ${board}
+        <div class="pazaak-side-title">Side deck · ${state.pazaakDeck.length}/10</div>
+        <div class="pazaak-side-hand">${sideCards}</div>
+        <div class="pazaak-side-slots">${sideSlots}</div>
+        ${controls}
+      </div>`;
+    }
+
+    // === DECK BUILDER ===
+    const deck = state.pazaakDeck;
+    const availableRows = [];
+    const types = [
+      { key: 'plus', label: '+' },
+      { key: 'minus', label: '−' },
+      { key: 'flip', label: '±' },
+      { key: 'gold', label: '★' }
+    ];
+
+    types.forEach(t => {
+      const cards = PAZAAK_CARD_POOL.filter(c => c.type === t.key);
+      const rowHtml = cards.map(c => {
+        const used = deck.filter(d => d.id === c.id).length;
+        const remaining = c.max - used;
+        const disabled = remaining <= 0 || deck.length >= 10 ? 'disabled' : '';
+        return `
+          <div class="deck-available-card ${disabled}" onclick="${remaining > 0 && deck.length < 10 ? `addToDeck('${c.id}')` : ''}">
+            <div class="deck-mini-card deck-mini-card-${c.type}">
+              <div class="deck-mini-card-top">${t.label}</div>
+              <div class="deck-mini-card-value">${c.value}</div>
+            </div>
+            <div class="deck-mini-card-count">${remaining}/${c.max}</div>
+          </div>
+        `;
+      }).join('');
+      availableRows.push(`<div class="deck-available-grid">${rowHtml}</div>`);
+    });
+
+    const slotsHtml = Array.from({ length: 10 }, (_, i) => {
+      const card = deck[i];
+      if (card) {
+        const typeLabel = card.type === 'plus' ? '+' : card.type === 'minus' ? '−' : card.type === 'flip' ? '±' : '★';
+        return `
+          <div class="deck-slot deck-slot-filled" onclick="removeFromDeck(${i})">
+            <div class="deck-mini-card deck-mini-card-${card.type}">
+              <div class="deck-mini-card-top">${typeLabel}</div>
+              <div class="deck-mini-card-value">${card.value}</div>
+            </div>
+            <div class="deck-slot-remove">×</div>
+            <div class="deck-slot-number">${i + 1}</div>
+          </div>
+        `;
+      }
+      return `<div class="deck-slot"><div class="deck-slot-number">${i + 1}</div></div>`;
+    }).join('');
+
+    return `<div class="screen-enter">
+      <div class="cantina-header">
+        <div class="cantina-neon">CANTINA</div>
+        <div class="cantina-sub">Мос-Айсли · Татуин</div>
+      </div>
+      ${gameTabs}
+      ${subtabsHtml}
+
+      <div class="deck-section-title">Доступные карты</div>
+      ${availableRows.join('<div style="height:8px"></div>')}
+
+      <div class="deck-section-title">Выбранные карты · ${deck.length}/10</div>
+      <div class="deck-selected-grid">${slotsHtml}</div>
+
+      <div class="deck-actions">
+        <button class="btn btn-primary btn-block" onclick="startPazaakGame()" ${deck.length !== 10 ? 'disabled' : ''}>Начать игру</button>
+        <button class="btn btn-danger btn-block" onclick="clearDeck()">Очистить</button>
+      </div>
+    </div>`;
+  }
+
+  const cards = [3, -2, 11, 5].map((n, i) => `<div class="game-card ${n < 0 ? 'card-danger' : 'card-accent'}">${n > 0 ? '+' : ''}${n}</div>`).join('');
+
+  return `<div class="screen-enter">
+    <div class="cantina-header">
+      <div class="cantina-neon">CANTINA</div>
+      <div class="cantina-sub">Мос-Айсли · Татуин</div>
+    </div>
+    ${gameTabs}
+    <div class="game-table" style="margin-bottom:12px">
+      <div class="text-muted" style="font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">Сабакк — ваша рука</div>
+      <div class="card-hand">${cards}</div>
+      <div class="text-accent" style="font-family:var(--font-mono);font-size:18px;margin-top:12px">Сумма: 17</div>
+    </div>
+    <div class="bet-controls">
+      <button class="icon-btn" onclick="changeBet(-50)">−</button>
+      <div class="bet-amount">${bet}</div>
+      <button class="icon-btn" onclick="changeBet(50)">+</button>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary btn-block" onclick="toast('Ставка принята!', 'gold')">Сделать ставку</button>
+      <button class="btn btn-ghost btn-block" onclick="toast('Вы пасовали', 'accent')">Пас</button>
+    </div>
+  </div>`;
+}
+
+function renderPvP() {
+  const targetsHtml = PVP_TARGETS.map(t => {
+    const alignClass = t.alignment;
+    const hpPct = Math.round(t.hp / t.hpMax * 100);
+    return Card(`
+      <div class="target-card">
+        <div class="target-avatar ${alignClass}" style="border-color:${t.color};color:${t.color}">${t.initials}</div>
+        <div class="target-info">
+          <div class="target-name">${t.name} <span style="color:var(--text-muted);font-size:12px">Ур. ${t.level}</span></div>
+          <div class="target-meta">${StatBar('HP', t.hp, t.hpMax, hpPct < 30 ? 'danger' : 'accent').replace('class="stat-bar"', 'class="stat-bar" style="margin:4px 0 0"')}</div>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="startBattle('${t.id}')">Атаковать</button>
+      </div>
+    `, false, true);
+  }).join('');
+
+  const logHtml = BATTLE_LOG.map((entry, i) => {
+    let cls = '';
+    if (entry.type === 'damage') cls = entry.target === 'enemy' ? 'log-damage' : '';
+    if (entry.type === 'victory') cls = 'text-success';
+    return `<div class="log-entry ${cls}"><span class="log-time">${entry.turn ? `Р${entry.turn}` : '—'}</span>${entry.message}</div>`;
+  }).join('');
+
+  return `<div class="screen-enter">
+    <div class="section-title" style="margin-top:0">Цели на Татуине</div>
+    ${targetsHtml}
+
+    <div class="section-title">Боевая лента <span class="text-muted" style="font-weight:400;font-size:11px">(готово для PixiJS)</span></div>
+    ${Panel(`
+      <div class="battle-arena">
+        <div class="battle-fighter">
+          <div class="battle-fighter-avatar" style="border-color:var(--accent);color:var(--accent)">🧑</div>
+          <div class="battle-fighter-name">Revan</div>
+          <div class="battle-fighter-hp">146/200 HP</div>
+        </div>
+        <div class="battle-vs">VS</div>
+        <div class="battle-fighter">
+          <div class="battle-fighter-avatar" style="border-color:var(--danger);color:var(--danger)">👹</div>
+          <div class="battle-fighter-name">Darth Maul</div>
+          <div class="battle-fighter-hp">0/180 HP</div>
+        </div>
+      </div>
+      <div class="battle-log">${logHtml}</div>
+    `, true)}
+  </div>`;
+}
+
+function renderTravel() {
+  const planetsHtml = TRAVEL_PLANETS.map(p => {
+    const locked = p.locked;
+    return Card(`
+      <div class="planet-travel-card ${locked ? 'locked' : ''}">
+        <div class="planet-travel-icon" style="background:${p.color}22;color:${p.color}">${p.icon}</div>
+        <div class="planet-travel-info">
+          <div class="planet-travel-name">${p.name}</div>
+          <div class="planet-travel-meta">
+            💰 ${fmt(p.cost)} · Риск: <span class="${p.riskLabel === 'high' ? 'text-danger' : p.riskLabel === 'medium' ? 'text-gold' : 'text-success'}">${p.riskLabel}</span>
+            ${locked ? `· Требуется ур. ${p.reqLevel}` : ''}
+          </div>
+        </div>
+        ${locked ? '<div class="planet-travel-lock">🔒</div>' : `<button class="btn btn-primary btn-sm" onclick="travelTo('${p.id}')">Лететь</button>`}
+      </div>
+    `);
+  }).join('');
+
+  return `<div class="screen-enter">
+    <div class="travel-current">
+      <div class="travel-current-label">Текущая планета</div>
+      <div class="travel-current-name">🌅 Татуин</div>
+    </div>
+
+    <div class="section-title" style="margin-top:0">Направления</div>
+    ${planetsHtml}
+  </div>`;
+}
+
+function renderChat() {
+  const messagesHtml = state.chatMessages.map(m => `
+    <div class="chat-message">
+      <div class="chat-avatar" style="border-color:${m.color};color:${m.color}">${m.initials}</div>
+      <div class="chat-content">
+        <div class="chat-name ${m.name === state.character?.name ? 'self' : ''}">${m.name}</div>
+        <div class="chat-text">${m.text}</div>
+        <div class="chat-time">${m.time}</div>
+      </div>
+    </div>
+  `).join('');
+
+  return `<div class="screen-enter">
+    <div class="section-title" style="margin-top:0">🌅 Татуин · Локальный чат</div>
+    <div class="chat-messages" id="chatMessages">${messagesHtml}</div>
+
+    <div class="chat-input-area">
+      <input class="input" id="chatInput" placeholder="Введите сообщение..." maxlength="200">
+      <button class="btn btn-primary" style="min-height:44px;padding:10px 16px" onclick="sendChat()">➤</button>
+    </div>
+  </div>`;
+}
+
+/* ========== NAVIGATION ========== */
+function navigate(id) {
+  const prev = state.screen;
+  state.prevScreen = prev;
+  state.screen = id;
+  const s = SCREENS[id];
+
+  document.getElementById('headerTitle').textContent = s.title;
+  document.getElementById('headerAction').style.display = s.nav ? 'none' : 'inline-flex';
+
+  const main = document.getElementById('main');
+  main.innerHTML = s.render();
+  main.classList.remove('screen-enter');
+  void main.offsetWidth;
+  main.classList.add('screen-enter');
+
+  updateNav();
+
+  if (id === 'chat') {
+    setTimeout(() => {
+      const msgs = document.getElementById('chatMessages');
+      if (msgs) msgs.scrollTop = msgs.scrollHeight;
+    }, 50);
+  }
+}
+
+function goBack() {
+  if (state.prevScreen && SCREENS[state.prevScreen]) {
+    navigate(state.prevScreen);
+  } else {
+    navigate('dashboard');
+  }
+}
+
+function updateNav() {
+  const nav = document.getElementById('bottomNav');
+  const items = NAV_ITEMS.map(n => {
+    const active = state.screen === n.id ? 'active' : '';
+    return `<div class="nav-item ${active}" onclick="navigate('${n.id}')">
+      <span class="nav-icon">${n.icon}</span>
+      <span class="nav-label">${n.label}</span>
+    </div>`;
+  }).join('');
+  nav.innerHTML = items;
+}
+
+/* ========== EVENT HANDLERS ========== */
+function selectPlanet(id) {
+  state.onboarding.planet = id;
+  navigate('onboarding');
+}
+
+function updateName(val) {
+  state.onboarding.name = val;
+  navigate('onboarding');
+}
+
+function changeStat(key, delta) {
+  const ob = state.onboarding;
+  const newVal = clamp(ob.stats[key] + delta, 1, 15);
+  const spent = newVal - ob.stats[key];
+  if (spent > 0 && ob.pointsRemaining < spent) return;
+  if (spent < 0 && ob.stats[key] <= 1) return;
+  ob.stats[key] = newVal;
+  ob.pointsRemaining -= spent;
+  navigate('onboarding');
+}
+
+function createCharacter() {
+  const ob = state.onboarding;
+  state.character = {
+    name: ob.name.trim(),
+    level: 1,
+    class: 'Страж Джедаев',
+    exp: 0,
+    expMax: 500,
+    energy: 100,
+    energyMax: 100,
+    hp: 100 + ob.stats.end * 10,
+    hpMax: 100 + ob.stats.end * 10,
+    credits: 500,
+    alignment: 0,
+    planet: ob.planet,
+    stats: { ...ob.stats }
+  };
+  toast('Персонаж создан!', 'success');
+  navigate('dashboard');
+}
+
+function doWork(jobId) {
+  const job = JOBS.find(j => j.id === jobId);
+  const credits = Math.floor(Math.random() * (job.creditsMax - job.creditsMin) + job.creditsMin);
+  toast(`Задание выполнено! +${credits} 💰 · +${job.exp} EXP`, 'gold');
+}
+
+function setShopTab(tab) {
+  state.shopTab = tab;
+  navigate('shop');
+}
+
+function buyItem(itemId) {
+  const item = SHOP_ITEMS.find(i => i.id === itemId);
+  toast(`Куплено: ${item.name}`, 'success');
+}
+
+function setCantinaGame(game) {
+  state.cantinaGame = game;
+  state.pazaakTab = 'game';
+  navigate('cantina');
+}
+
+function setPazaakTab(tab) {
+  state.pazaakTab = tab;
+  navigate('cantina');
+}
+
+const PAZAAK_CARD_POOL = [
+  // Plus cards
+  { id: 'p1', type: 'plus', value: '+1', num: 1, max: 2 },
+  { id: 'p2', type: 'plus', value: '+2', num: 2, max: 2 },
+  { id: 'p3', type: 'plus', value: '+3', num: 3, max: 2 },
+  { id: 'p4', type: 'plus', value: '+4', num: 4, max: 2 },
+  { id: 'p5', type: 'plus', value: '+5', num: 5, max: 2 },
+  { id: 'p6', type: 'plus', value: '+6', num: 6, max: 2 },
+  // Minus cards
+  { id: 'm1', type: 'minus', value: '-1', num: -1, max: 2 },
+  { id: 'm2', type: 'minus', value: '-2', num: -2, max: 2 },
+  { id: 'm3', type: 'minus', value: '-3', num: -3, max: 2 },
+  { id: 'm4', type: 'minus', value: '-4', num: -4, max: 2 },
+  { id: 'm5', type: 'minus', value: '-5', num: -5, max: 2 },
+  { id: 'm6', type: 'minus', value: '-6', num: -6, max: 2 },
+  // Flip cards
+  { id: 'f1', type: 'flip', value: '±1', num: 1, max: 2 },
+  { id: 'f2', type: 'flip', value: '±2', num: 2, max: 2 },
+  { id: 'f3', type: 'flip', value: '±3', num: 3, max: 2 },
+  { id: 'f4', type: 'flip', value: '±4', num: 4, max: 2 },
+  { id: 'f5', type: 'flip', value: '±5', num: 5, max: 2 },
+  { id: 'f6', type: 'flip', value: '±6', num: 6, max: 2 },
+  // Special cards
+  { id: 's1', type: 'gold', value: '±1T', num: 1, max: 1, special: 'tie' },
+  { id: 's2', type: 'gold', value: 'D', num: 2, max: 1, special: 'double' },
+  { id: 's3', type: 'gold', value: '2&4', num: 0, max: 1, special: 'swap' },
+  { id: 's4', type: 'gold', value: '3&6', num: 0, max: 1, special: 'swap' },
+  { id: 's5', type: 'gold', value: '±1/2', num: 0, max: 1, special: 'half' },
+];
+
+function addToDeck(cardId) {
+  if (state.pazaakDeck.length >= 10) {
+    toast('Колода полна (макс. 10 карт)', 'danger');
+    return;
+  }
+  const card = PAZAAK_CARD_POOL.find(c => c.id === cardId);
+  const currentCount = state.pazaakDeck.filter(c => c.id === cardId).length;
+  if (currentCount >= card.max) {
+    toast('Достигнут лимит этой карты', 'danger');
+    return;
+  }
+  state.pazaakDeck.push({ ...card });
+  toast('Карта добавлена', 'success');
+  navigate('cantina');
+}
+
+function removeFromDeck(index) {
+  state.pazaakDeck.splice(index, 1);
+  navigate('cantina');
+}
+
+function clearDeck() {
+  state.pazaakDeck = [];
+  navigate('cantina');
+}
+
+function startPazaakGame() {
+  if (state.pazaakDeck.length !== 10) {
+    toast('Нужно ровно 10 карт в колоде', 'danger');
+    return;
+  }
+  state.pazaakTab = 'game';
+  toast('Колода сохранена! Начинаем игру.', 'success');
+  navigate('cantina');
+}
+
+function changeBet(delta) {
+  state.cantinaBet = clamp(state.cantinaBet + delta, 50, 1000);
+  navigate('cantina');
+}
+
+function startBattle(targetId) {
+  toast('Бой начался!', 'danger');
+}
+
+function travelTo(planetId) {
+  const p = TRAVEL_PLANETS.find(x => x.id === planetId);
+  toast(`Отправление на ${p.name}!`, 'accent');
+}
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const now = new Date();
+  const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  state.chatMessages.push({
+    id: Date.now(),
+    name: state.character?.name || 'Revan',
+    initials: (state.character?.name || 'Revan').slice(0,2).toUpperCase(),
+    color: '#00D1FF',
+    text,
+    time
+  });
+  input.value = '';
+  navigate('chat');
+}
+
+/* ========== TWEAKS ========== */
+function toggleTweaks() {
+  document.getElementById('tweaksPanel').classList.toggle('open');
+}
+
+function updateAccent(val) {
+  const r = document.documentElement;
+  if (val === 'cyan') { r.style.setProperty('--accent', '#00D1FF'); r.style.setProperty('--accent-glow', 'rgba(0,209,255,0.4)'); }
+  if (val === 'red') { r.style.setProperty('--accent', '#FF3131'); r.style.setProperty('--accent-glow', 'rgba(255,49,49,0.4)'); }
+  if (val === 'gold') { r.style.setProperty('--accent', '#FFB800'); r.style.setProperty('--accent-glow', 'rgba(255,184,0,0.4)'); }
+}
+
+function updateCrt(val) {
+  document.getElementById('crt').style.opacity = val / 100;
+}
+
+function updateGrid(val) {
+  document.getElementById('grid').style.opacity = val / 100;
+}
+
+function updateStars(val) {
+  document.getElementById('stars').style.opacity = val / 100;
+}
+
+/* ========== INIT ========== */
+function init() {
+  initStars();
+  updateNav();
+  navigate('onboarding');
+}
+
+init();
+</script>
+</body>
+</html>

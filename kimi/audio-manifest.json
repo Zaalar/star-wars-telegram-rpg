@@ -1,0 +1,586 @@
+{
+  "version": "1.0.0",
+  "project": "Galaxy Hub — Telegram Mini App RPG",
+  "style": "dark sci-fi datapad, KOTOR/cantina terminal mood, cyan/teal hologram, amber/gold chips, silver shift tokens",
+  "format": {
+    "primary": "ogg",
+    "fallback": ["mp3", "wav"],
+    "encoding": "Vorbis 128kbps for short SFX, 192kbps for ambience"
+  },
+  "master": {
+    "volume": 0.75,
+    "ducking": {
+      "ui": 0.65,
+      "game": 0.85,
+      "ambience": 0.35
+    }
+  },
+  "categories": {
+    "ui": {
+      "description": "General interface sounds",
+      "maxInstances": 4,
+      "interruptible": true
+    },
+    "cantina": {
+      "description": "Cantina lobby and ambience",
+      "maxInstances": 2,
+      "interruptible": false
+    },
+    "pazaak": {
+      "description": "Pazaak card game sounds",
+      "maxInstances": 6,
+      "interruptible": true
+    },
+    "sabacc": {
+      "description": "Sabacc card game sounds",
+      "maxInstances": 6,
+      "interruptible": true
+    },
+    "rpg": {
+      "description": "RPG world event sounds",
+      "maxInstances": 3,
+      "interruptible": true
+    }
+  },
+  "sounds": [
+    {
+      "id": "ui_click",
+      "file": "sfx/ui_click.ogg",
+      "fallback": "sfx/ui_click.mp3",
+      "category": "ui",
+      "description": "Short holographic click for any button press or interactive element activation",
+      "durationSec": 0.15,
+      "loop": false,
+      "volume": 0.6,
+      "tags": ["button", "tap", "holographic"]
+    },
+    {
+      "id": "ui_back",
+      "file": "sfx/ui_back.ogg",
+      "fallback": "sfx/ui_back.mp3",
+      "category": "ui",
+      "description": "Soft reverse click for going back, closing a submenu, or cancelling an action",
+      "durationSec": 0.2,
+      "loop": false,
+      "volume": 0.55,
+      "tags": ["cancel", "back", "reverse"]
+    },
+    {
+      "id": "ui_open_modal",
+      "file": "sfx/ui_open_modal.ogg",
+      "fallback": "sfx/ui_open_modal.mp3",
+      "category": "ui",
+      "description": "Opening slide-up or hologram panel activation (cantina, shop, inventory)",
+      "durationSec": 0.35,
+      "loop": false,
+      "volume": 0.65,
+      "tags": ["panel", "modal", "open"]
+    },
+    {
+      "id": "ui_close_modal",
+      "file": "sfx/ui_close_modal.ogg",
+      "fallback": "sfx/ui_close_modal.mp3",
+      "category": "ui",
+      "description": "Closing slide-down or hologram panel deactivation",
+      "durationSec": 0.3,
+      "loop": false,
+      "volume": 0.6,
+      "tags": ["panel", "modal", "close"]
+    },
+    {
+      "id": "ui_error",
+      "file": "sfx/ui_error.ogg",
+      "fallback": "sfx/ui_error.mp3",
+      "category": "ui",
+      "description": "Dry warning beep for invalid actions, insufficient funds, or locked features",
+      "durationSec": 0.25,
+      "loop": false,
+      "volume": 0.55,
+      "tags": ["error", "warning", "deny"]
+    },
+    {
+      "id": "ui_success",
+      "file": "sfx/ui_success.ogg",
+      "fallback": "sfx/ui_success.mp3",
+      "category": "ui",
+      "description": "Soft confirmation chime for successful actions, purchases, or settings applied",
+      "durationSec": 0.4,
+      "loop": false,
+      "volume": 0.7,
+      "tags": ["confirm", "ok", "chime"]
+    },
+    {
+      "id": "ui_locked",
+      "file": "sfx/ui_locked.ogg",
+      "fallback": "sfx/ui_locked.mp3",
+      "category": "ui",
+      "description": "Dull mechanical clunk indicating an action is unavailable or on cooldown",
+      "durationSec": 0.3,
+      "loop": false,
+      "volume": 0.5,
+      "tags": ["locked", "cooldown", "deny"]
+    },
+    {
+      "id": "ui_tab_switch",
+      "file": "sfx/ui_tab_switch.ogg",
+      "fallback": "sfx/ui_tab_switch.mp3",
+      "category": "ui",
+      "description": "Quick flick/swish for switching tabs (map, players, help)",
+      "durationSec": 0.12,
+      "loop": false,
+      "volume": 0.45,
+      "tags": ["tab", "switch", "flick"]
+    },
+    {
+      "id": "ui_timer_tick",
+      "file": "sfx/ui_timer_tick.ogg",
+      "fallback": "sfx/ui_timer_tick.mp3",
+      "category": "ui",
+      "description": "Very quiet sub-click for turn timer countdown ticks",
+      "durationSec": 0.08,
+      "loop": false,
+      "volume": 0.35,
+      "tags": ["timer", "tick", "quiet"]
+    },
+    {
+      "id": "ui_timer_low",
+      "file": "sfx/ui_timer_low.ogg",
+      "fallback": "sfx/ui_timer_low.mp3",
+      "category": "ui",
+      "description": "Anxious low-time pulse/buzzer when timer drops below 5 seconds",
+      "durationSec": 0.4,
+      "loop": false,
+      "volume": 0.7,
+      "tags": ["timer", "urgent", "pulse"]
+    },
+    {
+      "id": "cantina_enter",
+      "file": "sfx/cantina_enter.ogg",
+      "fallback": "sfx/cantina_enter.mp3",
+      "category": "cantina",
+      "description": "Atmospheric sci-fi door swoosh + distant crowd murmur on entering cantina",
+      "durationSec": 1.2,
+      "loop": false,
+      "volume": 0.75,
+      "tags": ["door", "enter", "atmosphere"]
+    },
+    {
+      "id": "cantina_lobby_select",
+      "file": "sfx/cantina_lobby_select.ogg",
+      "fallback": "sfx/cantina_lobby_select.mp3",
+      "category": "cantina",
+      "description": "Confirm blip when selecting Pazaak or Sabacc table in lobby",
+      "durationSec": 0.25,
+      "loop": false,
+      "volume": 0.6,
+      "tags": ["select", "table", "lobby"]
+    },
+    {
+      "id": "cantina_bet_change",
+      "file": "sfx/cantina_bet_change.ogg",
+      "fallback": "sfx/cantina_bet_change.mp3",
+      "category": "cantina",
+      "description": "Soft metallic clink when adjusting bet amount",
+      "durationSec": 0.2,
+      "loop": false,
+      "volume": 0.55,
+      "tags": ["bet", "chip", "adjust"]
+    },
+    {
+      "id": "cantina_match_found",
+      "file": "sfx/cantina_match_found.ogg",
+      "fallback": "sfx/cantina_match_found.mp3",
+      "category": "cantina",
+      "description": "Distinctive alert chime when opponent is matched for a card game",
+      "durationSec": 0.8,
+      "loop": false,
+      "volume": 0.8,
+      "tags": ["matchmaking", "alert", "ready"]
+    },
+    {
+      "id": "cantina_ambience_loop",
+      "file": "ambience/cantina_ambience_loop.ogg",
+      "fallback": "ambience/cantina_ambience_loop.mp3",
+      "category": "cantina",
+      "description": "Seamless sci-fi cantina ambience: distant murmur, soft machine hum, clinking glasses. No music or vocals.",
+      "durationSec": 45.0,
+      "loop": true,
+      "volume": 0.3,
+      "tags": ["ambience", "loop", "background"]
+    },
+    {
+      "id": "pazaak_card_draw",
+      "file": "sfx/pazaak_card_draw.ogg",
+      "fallback": "sfx/pazaak_card_draw.mp3",
+      "category": "pazaak",
+      "description": "Quick paper/card slide from deck to hand",
+      "durationSec": 0.2,
+      "loop": false,
+      "volume": 0.6,
+      "tags": ["card", "draw", "slide"]
+    },
+    {
+      "id": "pazaak_card_place",
+      "file": "sfx/pazaak_card_place.ogg",
+      "fallback": "sfx/pazaak_card_place.mp3",
+      "category": "pazaak",
+      "description": "Sharp tap of a card being placed onto the grid slot",
+      "durationSec": 0.15,
+      "loop": false,
+      "volume": 0.65,
+      "tags": ["card", "place", "tap"]
+    },
+    {
+      "id": "pazaak_side_card",
+      "file": "sfx/pazaak_side_card.ogg",
+      "fallback": "sfx/pazaak_side_card.mp3",
+      "category": "pazaak",
+      "description": "Special distinct swoosh when playing a side-deck card",
+      "durationSec": 0.3,
+      "loop": false,
+      "volume": 0.7,
+      "tags": ["side", "special", "swoosh"]
+    },
+    {
+      "id": "pazaak_bust_warning",
+      "file": "sfx/pazaak_bust_warning.ogg",
+      "fallback": "sfx/pazaak_bust_warning.mp3",
+      "category": "pazaak",
+      "description": "Urgent rising warning tone when score exceeds 20 (last chance alert)",
+      "durationSec": 0.5,
+      "loop": false,
+      "volume": 0.75,
+      "tags": ["bust", "warning", "urgent"]
+    },
+    {
+      "id": "pazaak_stand",
+      "file": "sfx/pazaak_stand.ogg",
+      "fallback": "sfx/pazaak_stand.mp3",
+      "category": "pazaak",
+      "description": "Solid confirmation thump when player chooses to stand/end turn",
+      "durationSec": 0.25,
+      "loop": false,
+      "volume": 0.65,
+      "tags": ["stand", "confirm", "thump"]
+    },
+    {
+      "id": "pazaak_round_win",
+      "file": "sfx/pazaak_round_win.ogg",
+      "fallback": "sfx/pazaak_round_win.mp3",
+      "category": "pazaak",
+      "description": "Short uplifting digital chirp for winning a single round",
+      "durationSec": 0.6,
+      "loop": false,
+      "volume": 0.75,
+      "tags": ["win", "round", "positive"]
+    },
+    {
+      "id": "pazaak_round_loss",
+      "file": "sfx/pazaak_round_loss.ogg",
+      "fallback": "sfx/pazaak_round_loss.mp3",
+      "category": "pazaak",
+      "description": "Low descending dull tone for losing a single round",
+      "durationSec": 0.5,
+      "loop": false,
+      "volume": 0.6,
+      "tags": ["lose", "round", "negative"]
+    },
+    {
+      "id": "pazaak_match_win",
+      "file": "sfx/pazaak_match_win.ogg",
+      "fallback": "sfx/pazaak_match_win.mp3",
+      "category": "pazaak",
+      "description": "Bigger celebratory sci-fi chime cascade for winning the full match",
+      "durationSec": 1.2,
+      "loop": false,
+      "volume": 0.85,
+      "tags": ["win", "match", "celebration"]
+    },
+    {
+      "id": "pazaak_match_loss",
+      "file": "sfx/pazaak_match_loss.ogg",
+      "fallback": "sfx/pazaak_match_loss.mp3",
+      "category": "pazaak",
+      "description": "Muffled heavy defeat thud + short descending tone for losing the full match",
+      "durationSec": 1.0,
+      "loop": false,
+      "volume": 0.7,
+      "tags": ["lose", "match", "defeat"]
+    },
+    {
+      "id": "pazaak_deck_add",
+      "file": "sfx/pazaak_deck_add.ogg",
+      "fallback": "sfx/pazaak_deck_add.mp3",
+      "category": "pazaak",
+      "description": "Soft snap when adding a card into the custom deck builder",
+      "durationSec": 0.15,
+      "loop": false,
+      "volume": 0.5,
+      "tags": ["deck", "add", "snap"]
+    },
+    {
+      "id": "pazaak_deck_remove",
+      "file": "sfx/pazaak_deck_remove.ogg",
+      "fallback": "sfx/pazaak_deck_remove.mp3",
+      "category": "pazaak",
+      "description": "Soft unsnap when removing a card from the custom deck builder",
+      "durationSec": 0.15,
+      "loop": false,
+      "volume": 0.5,
+      "tags": ["deck", "remove", "unsnap"]
+    },
+    {
+      "id": "pazaak_deck_save",
+      "file": "sfx/pazaak_deck_save.ogg",
+      "fallback": "sfx/pazaak_deck_save.mp3",
+      "category": "pazaak",
+      "description": "Digital write/lock sound confirming deck save",
+      "durationSec": 0.4,
+      "loop": false,
+      "volume": 0.7,
+      "tags": ["deck", "save", "confirm"]
+    },
+    {
+      "id": "sabacc_draw_sand",
+      "file": "sfx/sabacc_draw_sand.ogg",
+      "fallback": "sfx/sabacc_draw_sand.mp3",
+      "category": "sabacc",
+      "description": "Warm amber-toned card draw for Sand card replacement",
+      "durationSec": 0.3,
+      "loop": false,
+      "volume": 0.65,
+      "tags": ["card", "sand", "draw"]
+    },
+    {
+      "id": "sabacc_draw_blood",
+      "file": "sfx/sabacc_draw_blood.ogg",
+      "fallback": "sfx/sabacc_draw_blood.mp3",
+      "category": "sabacc",
+      "description": "Colder red-toned card draw for Blood card replacement",
+      "durationSec": 0.3,
+      "loop": false,
+      "volume": 0.65,
+      "tags": ["card", "blood", "draw"]
+    },
+    {
+      "id": "sabacc_card_reveal",
+      "file": "sfx/sabacc_card_reveal.ogg",
+      "fallback": "sfx/sabacc_card_reveal.mp3",
+      "category": "sabacc",
+      "description": "Dramatic card flip sound during reveal phase",
+      "durationSec": 0.4,
+      "loop": false,
+      "volume": 0.75,
+      "tags": ["reveal", "flip", "dramatic"]
+    },
+    {
+      "id": "sabacc_stand",
+      "file": "sfx/sabacc_stand.ogg",
+      "fallback": "sfx/sabacc_stand.mp3",
+      "category": "sabacc",
+      "description": "Solid firm confirmation for Sabacc stand/pass action",
+      "durationSec": 0.25,
+      "loop": false,
+      "volume": 0.65,
+      "tags": ["stand", "confirm", "firm"]
+    },
+    {
+      "id": "sabacc_chip_move",
+      "file": "sfx/sabacc_chip_move.ogg",
+      "fallback": "sfx/sabacc_chip_move.mp3",
+      "category": "sabacc",
+      "description": "Metallic amber chip clink moving from stock to pot or between players",
+      "durationSec": 0.25,
+      "loop": false,
+      "volume": 0.6,
+      "tags": ["chip", "bet", "clink"]
+    },
+    {
+      "id": "sabacc_shift_token_select",
+      "file": "sfx/sabacc_shift_token_select.ogg",
+      "fallback": "sfx/sabacc_shift_token_select.mp3",
+      "category": "sabacc",
+      "description": "Delicate silver shimmer ping when hovering/selecting a shift token",
+      "durationSec": 0.2,
+      "loop": false,
+      "volume": 0.55,
+      "tags": ["token", "silver", "shimmer"]
+    },
+    {
+      "id": "sabacc_shift_token_use",
+      "file": "sfx/sabacc_shift_token_use.ogg",
+      "fallback": "sfx/sabacc_shift_token_use.mp3",
+      "category": "sabacc",
+      "description": "Magical mechanical activate sound when a shift token is consumed",
+      "durationSec": 0.5,
+      "loop": false,
+      "volume": 0.75,
+      "tags": ["token", "activate", "special"]
+    },
+    {
+      "id": "sabacc_shift_token_disabled",
+      "file": "sfx/sabacc_shift_token_disabled.ogg",
+      "fallback": "sfx/sabacc_shift_token_disabled.mp3",
+      "category": "sabacc",
+      "description": "Dull muted clunk when trying to use an already-spent shift token",
+      "durationSec": 0.2,
+      "loop": false,
+      "volume": 0.4,
+      "tags": ["token", "disabled", "dull"]
+    },
+    {
+      "id": "sabacc_dice_roll",
+      "file": "sfx/sabacc_dice_roll.ogg",
+      "fallback": "sfx/sabacc_dice_roll.mp3",
+      "category": "sabacc",
+      "description": "Sci-fi digital dice tumble/roll sound for impostor card reveal",
+      "durationSec": 1.0,
+      "loop": false,
+      "volume": 0.7,
+      "tags": ["dice", "roll", "digital"]
+    },
+    {
+      "id": "sabacc_impostor_reveal",
+      "file": "sfx/sabacc_impostor_reveal.ogg",
+      "fallback": "sfx/sabacc_impostor_reveal.mp3",
+      "category": "sabacc",
+      "description": "Sudden dramatic stinger when impostor card resolves after dice roll",
+      "durationSec": 0.7,
+      "loop": false,
+      "volume": 0.8,
+      "tags": ["impostor", "reveal", "stinger"]
+    },
+    {
+      "id": "sabacc_sylop_effect",
+      "file": "sfx/sabacc_sylop_effect.ogg",
+      "fallback": "sfx/sabacc_sylop_effect.mp3",
+      "category": "sabacc",
+      "description": "Soft ethereal shimmer when Sylop card copies the other card's value",
+      "durationSec": 0.8,
+      "loop": false,
+      "volume": 0.65,
+      "tags": ["sylop", "shimmer", "ethereal"]
+    },
+    {
+      "id": "sabacc_round_win",
+      "file": "sfx/sabacc_round_win.ogg",
+      "fallback": "sfx/sabacc_round_win.mp3",
+      "category": "sabacc",
+      "description": "Warm short brass-like win tone for a single Sabacc round",
+      "durationSec": 0.6,
+      "loop": false,
+      "volume": 0.75,
+      "tags": ["win", "round", "brass"]
+    },
+    {
+      "id": "sabacc_round_loss",
+      "file": "sfx/sabacc_round_loss.ogg",
+      "fallback": "sfx/sabacc_round_loss.mp3",
+      "category": "sabacc",
+      "description": "Short low descending tone for losing a Sabacc round",
+      "durationSec": 0.5,
+      "loop": false,
+      "volume": 0.6,
+      "tags": ["lose", "round", "descending"]
+    },
+    {
+      "id": "sabacc_match_win",
+      "file": "sfx/sabacc_match_win.ogg",
+      "fallback": "sfx/sabacc_match_win.mp3",
+      "category": "sabacc",
+      "description": "Grand celebratory sci-fi cascade for winning the full 3-round Sabacc match",
+      "durationSec": 1.5,
+      "loop": false,
+      "volume": 0.9,
+      "tags": ["win", "match", "grand"]
+    },
+    {
+      "id": "sabacc_match_loss",
+      "file": "sfx/sabacc_match_loss.ogg",
+      "fallback": "sfx/sabacc_match_loss.mp3",
+      "category": "sabacc",
+      "description": "Heavy descending defeat drone for losing the full 3-round Sabacc match",
+      "durationSec": 1.3,
+      "loop": false,
+      "volume": 0.75,
+      "tags": ["lose", "match", "defeat"]
+    },
+    {
+      "id": "credits_gain",
+      "file": "sfx/credits_gain.ogg",
+      "fallback": "sfx/credits_gain.mp3",
+      "category": "rpg",
+      "description": "Rapid metallic coin clink cascade when receiving credits",
+      "durationSec": 0.6,
+      "loop": false,
+      "volume": 0.7,
+      "tags": ["credits", "coin", "gain"]
+    },
+    {
+      "id": "job_complete",
+      "file": "sfx/job_complete.ogg",
+      "fallback": "sfx/job_complete.mp3",
+      "category": "rpg",
+      "description": "Satisfying completion chime when a mission or job is finished",
+      "durationSec": 0.7,
+      "loop": false,
+      "volume": 0.75,
+      "tags": ["mission", "complete", "reward"]
+    },
+    {
+      "id": "shop_buy",
+      "file": "sfx/shop_buy.ogg",
+      "fallback": "sfx/shop_buy.mp3",
+      "category": "rpg",
+      "description": "Cash-register-like digital transaction sound for shop purchases",
+      "durationSec": 0.4,
+      "loop": false,
+      "volume": 0.65,
+      "tags": ["shop", "buy", "transaction"]
+    },
+    {
+      "id": "item_equip",
+      "file": "sfx/item_equip.ogg",
+      "fallback": "sfx/item_equip.mp3",
+      "category": "rpg",
+      "description": "Mechanical lock/click sound when equipping an item",
+      "durationSec": 0.3,
+      "loop": false,
+      "volume": 0.6,
+      "tags": ["equip", "item", "lock"]
+    },
+    {
+      "id": "travel_launch",
+      "file": "sfx/travel_launch.ogg",
+      "fallback": "sfx/travel_launch.mp3",
+      "category": "rpg",
+      "description": "Low sci-fi engine rumble swell when ship launches from port",
+      "durationSec": 1.2,
+      "loop": false,
+      "volume": 0.8,
+      "tags": ["travel", "launch", "engine"]
+    },
+    {
+      "id": "travel_arrive",
+      "file": "sfx/travel_arrive.ogg",
+      "fallback": "sfx/travel_arrive.mp3",
+      "category": "rpg",
+      "description": "Soft landing thud + atmosphere fade-in when arriving at destination",
+      "durationSec": 1.0,
+      "loop": false,
+      "volume": 0.7,
+      "tags": ["travel", "arrive", "landing"]
+    },
+    {
+      "id": "chat_message",
+      "file": "sfx/chat_message.ogg",
+      "fallback": "sfx/chat_message.mp3",
+      "category": "rpg",
+      "description": "Very subtle blip for incoming comlink chat message",
+      "durationSec": 0.15,
+      "loop": false,
+      "volume": 0.4,
+      "tags": ["chat", "message", "subtle"]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "star-wars-telegram-rpg-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NestJS + PostgreSQL backend for the Star Wars Telegram RPG Mini App.",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node dist/main.js",
+    "start:dev": "nest start --watch",
+    "build": "nest build",
+    "typecheck": "tsc --noEmit",
+    "db:schema": "psql \"%DATABASE_URL%\" -f db/schema.sql",
+    "db:seed": "psql \"%DATABASE_URL%\" -f db/seed.sql"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.9",
+    "@nestjs/core": "^11.1.9",
+    "@nestjs/platform-fastify": "^11.1.9",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "dotenv": "^17.4.2",
+    "pg": "^8.20.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.14",
+    "@types/node": "^25.6.0",
+    "@types/pg": "^8.20.0",
+    "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "fastify": "5.8.5"
+  }
+}
