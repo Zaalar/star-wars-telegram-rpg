@@ -1967,3 +1967,18 @@ Kimi не должен менять:
   - `docs/development-log.md`.
 - Проверки:
   - runtime-тесты не запускались, потому что изменение документальное.
+
+## 2026-06-10: Private GitHub Repository Connected
+
+- Проект опубликован в приватный GitHub-репозиторий `Zaalar/star-wars-telegram-rpg`.
+- Локальный remote `origin` подключён к `https://github.com/Zaalar/star-wars-telegram-rpg.git`.
+- Ветка `main` настроена на отслеживание `origin/main`.
+- Документация Git workflow обновлена точным URL репозитория.
+- Затронутые области:
+  - `docs/git-workflow.md`;
+  - `docs/development-log.md`;
+  - локальная Git-настройка remote `origin`.
+- Проверки:
+  - `gh repo create star-wars-telegram-rpg --private --source . --remote origin --push`: успешно;
+  - `git push -u origin main`: выполнен в рамках создания репозитория;
+  - runtime-тесты не запускались, потому что изменение относится к публикации репозитория и документации.

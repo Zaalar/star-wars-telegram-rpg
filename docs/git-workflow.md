@@ -31,8 +31,20 @@ git push
 
 ## Удалённый Репозиторий
 
-После подключения GitHub remote локальная ветка `main` публикуется командой:
+Приватный GitHub-репозиторий:
+
+```text
+https://github.com/Zaalar/star-wars-telegram-rpg
+```
+
+Локальная ветка `main` публикуется командой:
 
 ```powershell
 git push -u origin main
+```
+
+После первого push достаточно:
+
+```powershell
+git push
 ```
