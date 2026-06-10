@@ -202,10 +202,24 @@ button {
   overflow: hidden;
   border-right: 1px solid rgba(0, 209, 255, 0.16);
   background:
-    linear-gradient(rgba(0, 209, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 209, 255, 0.035) 1px, transparent 1px),
-    radial-gradient(circle at 50% 50%, rgba(45, 212, 191, 0.08), transparent 42%);
-  background-size: 40px 40px, 40px 40px, auto;
+    linear-gradient(180deg, rgba(3, 7, 18, 0.06), rgba(3, 7, 18, 0.18) 58%, rgba(3, 7, 18, 0.38)),
+    radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.08), transparent 42%),
+    var(--hub-location-bg);
+  background-position: center;
+  background-size: cover;
+}
+
+.hub-map::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(0, 209, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 209, 255, 0.025) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mix-blend-mode: screen;
+  opacity: 0.58;
 }
 
 .hub-platform {
@@ -219,8 +233,10 @@ button {
   background:
     radial-gradient(circle, rgba(0, 209, 255, 0.14), transparent 62%),
     conic-gradient(from 0deg, transparent 0 18deg, rgba(0, 209, 255, 0.22) 18deg 22deg, transparent 22deg 90deg);
+  opacity: 0.5;
   transform: translate(-50%, -50%);
   box-shadow: 0 0 30px rgba(0, 209, 255, 0.18);
+  display: none;
 }
 
 .hub-structure {
@@ -228,6 +244,7 @@ button {
   border: 1px solid rgba(90, 107, 130, 0.3);
   background: rgba(26, 29, 35, 0.58);
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  display: none;
 }
 
 .hub-structure.s1 { top: 16%; left: 32%; width: 140px; height: 54px; }
@@ -241,11 +258,12 @@ button {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  display: none;
 }
 
 .hub-connections path {
   fill: none;
-  stroke: rgba(0, 209, 255, 0.12);
+  stroke: rgba(0, 209, 255, 0.18);
   stroke-width: 0.28;
   stroke-dasharray: 1.2 1.2;
 }
@@ -259,9 +277,10 @@ button {
   width: 72px;
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--hub-location-accent, var(--accent));
   cursor: pointer;
   transform: translate(-50%, -50%);
+  z-index: 2;
 }
 
 .hub-node-icon {
@@ -270,10 +289,11 @@ button {
   height: 48px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(0, 209, 255, 0.38);
+  border: 1px solid rgba(var(--hub-location-accent-rgb, 0, 209, 255), 0.68);
   border-radius: 8px;
-  background: rgba(5, 8, 15, 0.78);
-  box-shadow: inset 0 0 18px rgba(0, 209, 255, 0.1), 0 0 14px rgba(0, 209, 255, 0.12);
+  background: rgba(5, 8, 15, 0.72);
+  box-shadow: inset 0 0 18px rgba(var(--hub-location-accent-rgb, 0, 209, 255), 0.18), 0 0 14px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(4px);
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
@@ -285,15 +305,15 @@ button {
 .hub-node:hover .hub-node-icon,
 .hub-node:focus-visible .hub-node-icon {
   transform: translateY(-4px) scale(1.05);
-  border-color: var(--accent);
-  box-shadow: inset 0 0 22px rgba(0, 209, 255, 0.18), 0 0 24px rgba(0, 209, 255, 0.35);
+  border-color: var(--hub-location-accent, var(--accent));
+  box-shadow: inset 0 0 22px rgba(var(--hub-location-accent-rgb, 0, 209, 255), 0.24), 0 0 24px rgba(var(--hub-location-accent-rgb, 0, 209, 255), 0.42);
 }
 
 .hub-node-label {
   padding: 2px 6px;
-  border: 1px solid rgba(0, 209, 255, 0.18);
+  border: 1px solid rgba(var(--hub-location-accent-rgb, 0, 209, 255), 0.32);
   border-radius: 4px;
-  background: rgba(5, 8, 15, 0.8);
+  background: rgba(5, 8, 15, 0.78);
   color: var(--text);
   font-family: var(--font-display);
   font-size: 10px;
@@ -305,14 +325,32 @@ button {
   animation: hub-pulse 1.8s infinite;
 }
 
-.hub-node-jobs { top: 18%; left: 14%; }
-.hub-node-cantina { top: 11%; left: 48%; }
-.hub-node-shop { top: 18%; left: 78%; }
-.hub-node-pvp { top: 46%; left: 84%; }
-.hub-node-travel { top: 76%; left: 74%; }
-.hub-node-inventory { top: 76%; left: 20%; }
-.hub-node-chat { top: 46%; left: 10%; }
-.hub-node-profile { top: 62%; left: 46%; }
+.hub-node-jobs { top: 58%; left: 33%; }
+.hub-node-cantina { top: 45%; left: 22%; }
+.hub-node-shop { top: 57%; left: 57%; }
+.hub-node-pvp { top: 66%; left: 76%; }
+.hub-node-travel { top: 72%; left: 66%; }
+.hub-node-inventory { top: 70%; left: 18%; }
+.hub-node-chat { top: 40%; left: 44%; }
+.hub-node-profile { top: 29%; left: 78%; }
+
+.hub-map-nar-shaddaa .hub-node-jobs { top: 68%; left: 39%; }
+.hub-map-nar-shaddaa .hub-node-cantina { top: 53%; left: 62%; }
+.hub-map-nar-shaddaa .hub-node-shop { top: 58%; left: 49%; }
+.hub-map-nar-shaddaa .hub-node-pvp { top: 72%; left: 71%; }
+.hub-map-nar-shaddaa .hub-node-travel { top: 25%; left: 80%; }
+.hub-map-nar-shaddaa .hub-node-inventory { top: 78%; left: 20%; }
+.hub-map-nar-shaddaa .hub-node-chat { top: 52%; left: 17%; }
+.hub-map-nar-shaddaa .hub-node-profile { top: 30%; left: 48%; }
+
+.hub-map-coruscant .hub-node-jobs { top: 72%; left: 55%; }
+.hub-map-coruscant .hub-node-cantina { top: 72%; left: 74%; }
+.hub-map-coruscant .hub-node-shop { top: 61%; left: 34%; }
+.hub-map-coruscant .hub-node-pvp { top: 39%; left: 72%; }
+.hub-map-coruscant .hub-node-travel { top: 25%; left: 60%; }
+.hub-map-coruscant .hub-node-inventory { top: 79%; left: 20%; }
+.hub-map-coruscant .hub-node-chat { top: 50%; left: 43%; }
+.hub-map-coruscant .hub-node-profile { top: 33%; left: 28%; }
 
 .hub-map-hint {
   position: absolute;
@@ -352,10 +390,10 @@ button {
   height: 44px;
   border-radius: 50%;
   flex-shrink: 0;
-  background:
-    radial-gradient(circle at 35% 32%, rgba(255, 255, 255, 0.4), transparent 11%),
-    radial-gradient(circle at 45% 45%, #8b5cf6, #1f2937 62%, #020617 63%);
-  box-shadow: 0 0 18px rgba(139, 92, 246, 0.35);
+  background-image: var(--hub-location-bg);
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 0 18px rgba(var(--hub-location-accent-rgb, 0, 209, 255), 0.48);
 }
 
 .hub-planet-name {

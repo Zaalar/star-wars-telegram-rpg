@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { io } from 'socket.io-client';
 import { api } from './api';
 import {
@@ -70,6 +70,12 @@ const hubNodes: Array<{ id: ScreenId; label: string; className: string; icon: st
   { id: 'dashboard', label: 'Профиль', className: 'hub-node-profile', icon: 'user' },
 ];
 
+const planetVisuals: Record<string, { background: string; accent: string; accentRgb: string }> = {
+  tatooine: { background: '/locations/tatooine.png', accent: '#ffb800', accentRgb: '255, 184, 0' },
+  'nar-shaddaa': { background: '/locations/nar-shaddaa.png', accent: '#ff4fd8', accentRgb: '255, 79, 216' },
+  coruscant: { background: '/locations/coruscant.png', accent: '#83d8ff', accentRgb: '131, 216, 255' },
+};
+
 function HubIcon({ type }: { type: string }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   if (type === 'tool') {
@@ -125,6 +131,13 @@ export function App() {
     [character?.planetId, planets, t],
   );
   const currentPlanet = currentPlanetRecord?.name ?? t('common.unknown');
+  const currentPlanetSlug = currentPlanetRecord?.slug ?? 'tatooine';
+  const currentPlanetVisual = planetVisuals[currentPlanetSlug] ?? planetVisuals.tatooine;
+  const hubLocationStyle = {
+    '--hub-location-bg': `url(${currentPlanetVisual.background})`,
+    '--hub-location-accent': currentPlanetVisual.accent,
+    '--hub-location-accent-rgb': currentPlanetVisual.accentRgb,
+  } as CSSProperties;
   const expMax = character ? Math.max(1000, character.level * 1000) : 1000;
   const expPercent = character ? Math.min(100, Math.round((character.exp / expMax) * 100)) : 0;
   const hpPercent = character ? Math.min(100, Math.round((character.hp / character.maxHp) * 100)) : 0;
@@ -776,7 +789,7 @@ export function App() {
             </div>
           </header>
 
-          <main className="hub-map">
+          <main className={`hub-map hub-map-${currentPlanetSlug}`} style={hubLocationStyle}>
             <div className="hub-platform" />
             <div className="hub-structure s1" />
             <div className="hub-structure s2" />
@@ -796,7 +809,7 @@ export function App() {
 
           <aside className="hub-sidebar">
             <div className="hub-planet-card">
-              <div className="hub-planet-visual" />
+              <div className="hub-planet-visual" style={hubLocationStyle} />
               <div>
                 <div className="hub-planet-name">{currentPlanet}</div>
                 <div className="hub-planet-sector">{currentPlanetRecord?.slug ?? 'outer-rim'}</div>
